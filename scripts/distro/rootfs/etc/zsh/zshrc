@@ -54,7 +54,7 @@ bindkey '^[[1;5D' backward-word
 # sharp heads (\uE0B0/\uE0B2), vertical dividers (│), fluent prefixes, 24h time,
 # and transient prompt (POWERLEVEL9K_TRANSIENT_PROMPT=always).
 zmodload zsh/datetime 2>/dev/null || true
-ZLE_RPROMPT_INDENT=0
+ZLE_RPROMPT_INDENT=1
 
 _oooconf_cmd_start=""
 _oooconf_cmd_dur=""
@@ -184,7 +184,7 @@ _oooconf_precmd() {
   local cols="${COLUMNS:-80}"
   local left_len=${#left_plain}
   local right_len=${#right_plain}
-  local gap=$(( cols - left_len - right_len ))
+  local gap=$(( cols - left_len - right_len - 1 ))
 
   local line1
   if (( gap >= 2 )); then
@@ -209,6 +209,14 @@ add-zsh-hook -d precmd _oooconf_precmd 2>/dev/null || true
 add-zsh-hook -d preexec _oooconf_preexec 2>/dev/null || true
 add-zsh-hook precmd _oooconf_precmd
 add-zsh-hook preexec _oooconf_preexec
+
+# Redraw framed prompt immediately on terminal resize (SIGWINCH / font load)
+TRAPWINCH() {
+  if zle; then
+    _oooconf_precmd
+    zle reset-prompt
+  fi
+}
 
 # Transient prompt (POWERLEVEL9K_TRANSIENT_PROMPT=always)
 _oooconf_transient_accept_line() {

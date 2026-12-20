@@ -405,17 +405,23 @@ export class TerminalSession implements ITerminalSession {
       PORTFOLIO_LANG: this.lang,
     };
 
+    // Always spawn using the latest measured terminal dimensions (after font/layout updates)
+    const spawnCols = Math.max(20, this.options.term.cols || this.lastCols);
+    const spawnRows = Math.max(8, this.options.term.rows || this.lastRows);
+    this.lastCols = spawnCols;
+    this.lastRows = spawnRows;
+
     const pty = zshPath
       ? await vm.spawn(zshPath, ["-l"], {
-          cols: this.lastCols,
-          rows: this.lastRows,
+          cols: spawnCols,
+          rows: spawnRows,
           cwd,
           env,
           timeout: 15_000,
         })
       : await vm.spawn(undefined, undefined, {
-          cols: this.lastCols,
-          rows: this.lastRows,
+          cols: spawnCols,
+          rows: spawnRows,
           cwd,
           env,
           timeout: 15_000,
@@ -427,6 +433,24 @@ export class TerminalSession implements ITerminalSession {
     }
 
     this.pty = pty;
+
+    // Sync if terminal dimensions changed while vm.spawn() was awaiting
+    const latestCols = Math.max(20, this.options.term.cols || this.lastCols);
+    const latestRows = Math.max(8, this.options.term.rows || this.lastRows);
+    if (latestCols !== spawnCols || latestRows !== spawnRows) {
+      this.lastCols = latestCols;
+      this.lastRows = latestRows;
+      try {
+        pty.resize(latestCols, latestRows);
+      } catch {
+        // Ignore resize race during startup
+      }
+      try {
+        this.vm?.resize(latestCols, latestRows);
+      } catch {
+        // Ignore resize race during startup
+      }
+    }
 
     this.dataDisposable?.dispose();
     this.dataDisposable = this.options.term.onData((data) => {
@@ -506,14 +530,16 @@ export class TerminalSession implements ITerminalSession {
     if (cols <= 0 || rows <= 0) return;
     this.lastCols = cols;
     this.lastRows = rows;
-    if (this._mode === "linux") {
+    if (this.pty) {
       try {
-        this.pty?.resize(cols, rows);
+        this.pty.resize(cols, rows);
       } catch {
         // Ignore resize race during shutdown
       }
+    }
+    if (this.vm) {
       try {
-        this.vm?.resize(cols, rows);
+        this.vm.resize(cols, rows);
       } catch {
         // Ignore resize race during shutdown
       }
