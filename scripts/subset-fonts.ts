@@ -41,22 +41,26 @@ const CORE_RANGES = [
   "U+2328", // Keyboard ⌨
   "U+2500-259F", // Box Drawing & Block Elements (─ │ ┬ ┴ ┼ ▓)
   "U+25A0-25FF", // Geometric Shapes
-  "U+2713-2718", // Checkmarks & Crosses
-  "U+276F", // Heavy Right-Pointing Angle Quotation Mark Ornament ❯
+  "U+2713-2718", // Checkmarks & Crosses (✔ ✘)
+  "U+276E-276F", // Heavy Angle Quotation Mark Ornaments ❮ ❯
   "U+27E8-27E9", // Mathematical Angle Brackets ⟨ ⟩
-  "U+E0A0-E0D4", // Powerline + Powerline Extra ( U+E0A0, etc.)
+  "U+E0A0-E0D4", // Powerline + Powerline Extra ( U+E0A0,  U+E0B0,  U+E0B2)
 ];
 
 // All Nerd Font icons referenced in apps/main/client/src (data/home/index.ts & commands.ts)
+// plus ooodnakov-config Powerlevel10k prompt icons
 const SITE_ICONS = [
   "U+E609", // Markdown 
   "U+E60B", // JSON 
+  "U+F015", // Home dir  (p10k)
+  "U+F017", // Clock  (p10k time)
   "U+F07B", // Folder 
+  "U+F07C", // Open folder  (p10k dir)
   "U+F099", // X/Twitter 
   "U+F09B", // GitHub 
   "U+F0E0", // Mail 
   "U+F0E1", // LinkedIn 
-  "U+F126", // Code-fork / CV 
+  "U+F126", // Code-fork / git branch 
   "U+F15C", // File text 
   "U+F16A", // YouTube 
   "U+F16D", // Instagram 
@@ -64,8 +68,10 @@ const SITE_ICONS = [
   "U+F1C4", // File PDF 
   "U+F1E8", // Twitch 
   "U+F1FF", // Discord 
+  "U+F252", // Hourglass  (p10k command_execution_time)
   "U+F2BD", // User circle / vCard 
   "U+F2C6", // Telegram 
+  "U+F300", // Alpine Linux OS icon  (p10k os_icon)
   "U+F489", // Terminal / executable 
   "U+F4C1", // Mastodon 
   "U+F0387", // TikTok 󰎇

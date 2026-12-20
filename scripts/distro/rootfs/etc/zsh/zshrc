@@ -48,8 +48,180 @@ bindkey '^[[3~' delete-char
 bindkey '^[[1;5C' forward-word
 bindkey '^[[1;5D' backward-word
 
-# Gruvbox / Powerlevel10k-inspired prompt: zsh user@main %~ ❯
-PROMPT='%F{142}%Bzsh%b%f %F{214}%n%f%F{245}@%f%F{142}main%f %F{109}%~%f %F{142}%B❯%b%f '
+# ─── ooodnakov-config Powerlevel10k classic 2-line prompt ───
+# Faithful zero-overhead pure-zsh port of ooodnakov-config/home/.config/ooodnakov/p10k.zsh:
+# nerdfont-complete + powerline, classic bg=238, 2 lines, dotted gap, full frame,
+# sharp heads (\uE0B0/\uE0B2), vertical dividers (│), fluent prefixes, 24h time,
+# and transient prompt (POWERLEVEL9K_TRANSIENT_PROMPT=always).
+zmodload zsh/datetime 2>/dev/null || true
+ZLE_RPROMPT_INDENT=0
+
+_oooconf_cmd_start=""
+_oooconf_cmd_dur=""
+_oooconf_last_status=0
+
+_oooconf_preexec() {
+  _oooconf_cmd_start="${EPOCHSECONDS:-}"
+}
+
+_oooconf_format_dir() {
+  local raw="${(%):-%~}"
+  local icon=$'\uF07C'
+  [[ "$PWD" == "$HOME" || "$PWD" == "$HOME/"* ]] && icon=$'\uF015'
+  if [[ "$raw" == "~" || "$raw" == "/" ]]; then
+    _oooconf_dir_plain="${icon} ${raw}"
+    _oooconf_dir_fmt="%F{39}%B${icon} ${raw}%b"
+    return
+  fi
+  local prefix="${raw%/*}"
+  local tail="${raw##*/}"
+  if [[ "$prefix" == "$raw" ]]; then
+    _oooconf_dir_plain="${icon} ${raw}"
+    _oooconf_dir_fmt="%F{39}%B${icon} ${raw}%b"
+  else
+    _oooconf_dir_plain="${icon} ${prefix}/${tail}"
+    _oooconf_dir_fmt="%F{31}${icon} ${prefix}/%F{39}%B${tail}%b"
+  fi
+}
+
+_oooconf_format_git() {
+  _oooconf_git_plain=""
+  _oooconf_git_fmt=""
+  local d="$PWD" found=""
+  while [[ -n "$d" ]]; do
+    if [[ -e "$d/.git" ]]; then found="$d"; break; fi
+    [[ "$d" == "/" ]] && break
+    d="${d:h}"
+  done
+  [[ -z "$found" ]] && return
+  command -v git >/dev/null 2>&1 || return
+
+  local branch
+  branch=$(command git symbolic-ref --quiet --short HEAD 2>/dev/null || command git rev-parse --short HEAD 2>/dev/null) || return
+  local st staged=0 unstaged=0 untracked=0 line
+  st=$(command git status --porcelain 2>/dev/null)
+  if [[ -n "$st" ]]; then
+    while IFS= read -r line; do
+      [[ -z "$line" ]] && continue
+      local x="${line[1]}" y="${line[2]}"
+      if [[ "$x$y" == "??" ]]; then
+        (( untracked++ ))
+      else
+        [[ "$x" != " " ]] && (( staged++ ))
+        [[ "$y" != " " ]] && (( unstaged++ ))
+      fi
+    done <<< "$st"
+  fi
+  local gcolor=76
+  (( staged || unstaged )) && gcolor=178
+  local extras="" extras_fmt=""
+  if (( staged )); then extras+=" +${staged}"; extras_fmt+=" %F{178}+${staged}"; fi
+  if (( unstaged )); then extras+=" !${unstaged}"; extras_fmt+=" %F{178}!${unstaged}"; fi
+  if (( untracked )); then extras+=" ?${untracked}"; extras_fmt+=" %F{76}?${untracked}"; fi
+  local icon=$'\uF126'
+  _oooconf_git_plain="│ on ${icon} ${branch}${extras}"
+  _oooconf_git_fmt="%F{246}│ %F{248}on %F{${gcolor}}${icon} ${branch//\%/%%}${extras_fmt}"
+}
+
+_oooconf_precmd() {
+  local last_status=$?
+  _oooconf_last_status=$last_status
+
+  _oooconf_cmd_dur=""
+  if [[ -n "$_oooconf_cmd_start" && -n "${EPOCHSECONDS:-}" ]]; then
+    local elapsed=$(( EPOCHSECONDS - _oooconf_cmd_start ))
+    if (( elapsed >= 3 )); then
+      if (( elapsed >= 60 )); then
+        _oooconf_cmd_dur="$(( elapsed / 60 ))m $(( elapsed % 60 ))s"
+      else
+        _oooconf_cmd_dur="${elapsed}s"
+      fi
+    fi
+  fi
+  _oooconf_cmd_start=""
+
+  local os_icon=$'\uF300'
+  local head_l=$'\uE0B0'
+  local head_r=$'\uE0B2'
+  local clock_icon=$'\uF017'
+  local timer_icon=$'\uF252'
+  _oooconf_format_dir
+  _oooconf_format_git
+
+  local left_plain="╭─ ${os_icon} │ ${_oooconf_dir_plain} "
+  local left_fmt="%F{242}╭─%K{238} %F{255}${os_icon} %F{246}│ ${_oooconf_dir_fmt} "
+  if [[ -n "$_oooconf_git_plain" ]]; then
+    left_plain+="${_oooconf_git_plain} "
+    left_fmt+="${_oooconf_git_fmt} "
+  fi
+  left_plain+="${head_l}"
+  left_fmt+="%k%F{238}${head_l}"
+
+  local st_plain st_fmt
+  if (( last_status == 0 )); then
+    st_plain="✔"
+    st_fmt="%F{70}✔"
+  else
+    st_plain="✘ ${last_status}"
+    st_fmt="%F{160}✘ ${last_status}"
+  fi
+
+  local dur_plain="" dur_fmt=""
+  if [[ -n "$_oooconf_cmd_dur" ]]; then
+    dur_plain=" │ took ${_oooconf_cmd_dur} ${timer_icon}"
+    dur_fmt=" %F{246}│ %F{248}took ${_oooconf_cmd_dur} ${timer_icon}"
+  fi
+
+  local now
+  if (( $+builtins[strftime] )) && [[ -n "${EPOCHSECONDS:-}" ]]; then
+    strftime -s now '%H:%M:%S' "$EPOCHSECONDS"
+  else
+    now="$(date +%H:%M:%S 2>/dev/null || echo '00:00:00')"
+  fi
+  local right_plain="${head_r} ${st_plain}${dur_plain} │ at ${now} ${clock_icon} ─╮"
+  local right_fmt="%F{238}${head_r}%K{238} ${st_fmt}${dur_fmt} %F{246}│ %F{248}at %F{66}${now} ${clock_icon} %k%F{242}─╮"
+
+  local cols="${COLUMNS:-80}"
+  local left_len=${#left_plain}
+  local right_len=${#right_plain}
+  local gap=$(( cols - left_len - right_len ))
+
+  local line1
+  if (( gap >= 2 )); then
+    local dots="${(l:gap::·:)}"
+    line1="${left_fmt}%F{242}${dots}${right_fmt}%f"
+  else
+    line1="${left_fmt}%f"
+  fi
+
+  local pchar_color=76
+  (( last_status != 0 )) && pchar_color=196
+  PROMPT="${line1}"$'\n'"%F{242}╰─%F{${pchar_color}}❯%f "
+  if (( cols >= 40 )); then
+    RPROMPT="%F{242}─╯%f"
+  else
+    RPROMPT=""
+  fi
+}
+
+autoload -Uz add-zsh-hook
+add-zsh-hook -d precmd _oooconf_precmd 2>/dev/null || true
+add-zsh-hook -d preexec _oooconf_preexec 2>/dev/null || true
+add-zsh-hook precmd _oooconf_precmd
+add-zsh-hook preexec _oooconf_preexec
+
+# Transient prompt (POWERLEVEL9K_TRANSIENT_PROMPT=always)
+_oooconf_transient_accept_line() {
+  local pchar_color=76
+  (( _oooconf_last_status != 0 )) && pchar_color=196
+  PROMPT="%F{${pchar_color}}❯%f "
+  RPROMPT=""
+  zle reset-prompt
+  zle .accept-line
+}
+if [[ -o interactive ]]; then
+  zle -N accept-line _oooconf_transient_accept_line
+fi
 
 # Modern listing aliases
 alias a='eza -lah --git --color-scale all -g --smart-group --icons always --hyperlink'

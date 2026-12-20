@@ -54,7 +54,7 @@ export const XTermTerminal = forwardRef<XTermTerminalHandle, XTermTerminalProps>
           '"Meslo Nerd Font Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
         fontSize: window.matchMedia("(max-width: 640px)").matches ? 12 : 14,
         lineHeight: 1.25,
-        letterSpacing: 0.2,
+        letterSpacing: 0,
         scrollback: 2000,
         smoothScrollDuration: 100,
         theme: terminalTheme,
@@ -104,7 +104,21 @@ export const XTermTerminal = forwardRef<XTermTerminalHandle, XTermTerminalProps>
       window.addEventListener("resize", handleResize);
       window.visualViewport?.addEventListener("resize", handleResize);
 
+      // Re-measure cell widths once subsetted WOFF2 fonts finish loading so
+      // tabular output (like eza) never drifts from fallback-font metrics.
+      let disposed = false;
+      if (typeof document !== "undefined" && document.fonts?.ready) {
+        void document.fonts.ready.then(() => {
+          if (disposed || !terminalRef.current?.isConnected) return;
+          term.clearTextureAtlas();
+          fitAddon.fit();
+          session.resize(term.cols, term.rows);
+          term.refresh(0, Math.max(0, term.rows - 1));
+        });
+      }
+
       return () => {
+        disposed = true;
         cancelAnimationFrame(resizeFrame);
         resizeObserver.disconnect();
         window.removeEventListener("resize", handleResize);

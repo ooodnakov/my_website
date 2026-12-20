@@ -28,3 +28,4 @@ playwright-report/
 
 # Command Code session data
 .commandcode/
+.cache/

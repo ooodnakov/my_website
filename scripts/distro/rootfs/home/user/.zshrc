@@ -42,8 +42,11 @@ bindkey '^[[3~' delete-char
 bindkey '^[[1;5C' forward-word
 bindkey '^[[1;5D' backward-word
 
-# Gruvbox / Powerlevel10k-inspired prompt: zsh user@main %~ ❯
-PROMPT='%F{142}%Bzsh%b%f %F{214}%n%f%F{245}@%f%F{142}main%f %F{109}%~%f %F{142}%B❯%b%f '
+# ooodnakov-config Powerlevel10k prompt is configured in /etc/zsh/zshrc.
+# Fallback prompt only if /etc/zsh/zshrc was not loaded.
+if (( ! $+functions[_oooconf_precmd] )); then
+  PROMPT='%F{242}╭─%K{238} %F{255} %F{246}│ %F{39}%B%~%b %k%F{238}%f'$'\n''%F{242}╰─%F{76}❯%f '
+fi
 
 # Modern listing aliases
 alias a='eza -lah --git --color-scale all -g --smart-group --icons always --hyperlink'

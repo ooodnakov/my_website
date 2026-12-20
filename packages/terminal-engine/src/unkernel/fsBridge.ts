@@ -10,9 +10,11 @@ export LANG="C.UTF-8"
 HISTFILE="$HOME/.zsh_history"
 HISTSIZE=500
 SAVEHIST=500
-setopt HIST_IGNORE_DUPS SHARE_HISTORY AUTO_CD
+setopt HIST_IGNORE_DUPS SHARE_HISTORY AUTO_CD PROMPT_SUBST
 
-PROMPT='%F{220}zsh%f %B%F{cyan}%n@main%f%b %B%F{blue}%~%f%b %B%F{green}❯%f%b '
+if (( ! $+functions[_oooconf_precmd] )); then
+  PROMPT='%F{242}╭─%K{238} %F{255} %F{246}│ %F{39}%B%~%b %k%F{238}%f'$'\\n''%F{242}╰─%F{76}❯%f '
+fi
 
 if command -v eza >/dev/null 2>&1; then
   alias a='eza -lah --git --color-scale all -g --smart-group --icons always --hyperlink'
