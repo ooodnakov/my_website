@@ -164,11 +164,13 @@ grep -q '^user:.*:/bin/zsh$' "${STAGE}/etc/passwd" || {
   exit 1
 }
 
-# Overlay portfolio zsh configuration files.
-install -d -m 755 "${STAGE}/etc/zsh"
+# Overlay portfolio zsh and fastfetch configuration files.
+install -d -m 755 "${STAGE}/etc/zsh" "${STAGE}/etc/fastfetch"
 install -m 644 "${SCRIPT_DIR}/rootfs/etc/zsh/zprofile" "${STAGE}/etc/zsh/zprofile"
 install -m 644 "${SCRIPT_DIR}/rootfs/etc/zsh/zshrc" "${STAGE}/etc/zsh/zshrc"
 install -m 644 "${SCRIPT_DIR}/rootfs/home/user/.zshrc" "${STAGE}/home/user/.zshrc"
+install -m 644 "${SCRIPT_DIR}/rootfs/etc/fastfetch/face.ansi" "${STAGE}/etc/fastfetch/face.ansi"
+install -m 644 "${SCRIPT_DIR}/rootfs/etc/fastfetch/config.jsonc" "${STAGE}/etc/fastfetch/config.jsonc"
 
 # Enforce critical permissions and ownership.
 if [[ -f "${STAGE}/usr/bin/doas" ]]; then
@@ -188,7 +190,9 @@ TREE_HASH="$(
     printf '%s\n' "$STOCK_ALPINE_SHA256" "$PACKAGES"
     cat "${SCRIPT_DIR}/rootfs/etc/zsh/zprofile" \
         "${SCRIPT_DIR}/rootfs/etc/zsh/zshrc" \
-        "${SCRIPT_DIR}/rootfs/home/user/.zshrc"
+        "${SCRIPT_DIR}/rootfs/home/user/.zshrc" \
+        "${SCRIPT_DIR}/rootfs/etc/fastfetch/face.ansi" \
+        "${SCRIPT_DIR}/rootfs/etc/fastfetch/config.jsonc"
     cat "${STAGE}/etc/apk/world"
   } | sha256sum | cut -c1-16
 )"

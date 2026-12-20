@@ -1,6 +1,14 @@
 import type { CommandContext, CommandDefinition, CommandRegistry, CommandResult } from "./types";
 import type { VirtualFileSystem } from "./vfs";
 import type { Language } from "../types";
+import { FASTFETCH_FACE_LOGO } from "./faceLogo";
+
+// eslint-disable-next-line no-control-regex
+const ANSI_CSI_RE = /\x1b\[[0-9;]*m/g;
+const FACE_LOGO_WIDTH = FASTFETCH_FACE_LOGO.reduce(
+  (max, line) => Math.max(max, line.replace(ANSI_CSI_RE, "").length),
+  0,
+);
 
 export const ansi = {
   green: (s: string) => `\x1b[1;32m${s}\x1b[0m`,
@@ -704,18 +712,26 @@ export const builtinCommandDefinitions: CommandDefinition[] = [
     category: "system",
     summary: "Display system and runtime summary",
     usage: "fastfetch",
-    execute: (ctx) => ({
-      lines: [
-        `${cyan("       .hddddddddddddddddddddddh.")}     ${yellow(`${ctx.state.user}@${ctx.state.host}`)}`,
-        `${cyan("      :dddddddddddddddddddddddddd:")}    ${dim("-------------------------")}`,
-        `${cyan("     /dddddddddddddddddddddddddddd/")}   ${green("OS:")} Browser Fallback Shell`,
-        `${cyan("    +dddddddddddddddddddddddddddddd+")}  ${green("Host:")} dnakov.ooo`,
-        `${cyan("  `sdddddddddddddddddddddddddddddddds`")} ${green("Shell:")} ${ctx.state.shell} (${ctx.state.theme})`,
-        `${cyan(" `ydddddddddddd++hddddddddddddddddddy`")} ${green("Theme:")} Gruvbox Dark`,
-        `${cyan(".hddddddddddd+`  `+ddddh:-sddddddddddh.")} ${green("Terminal:")} xterm.js`,
-        `${cyan("hdddddddddd+`      `+y:    .sdddddddddh")} ${green("Lang:")} ${ctx.lang.toUpperCase()}`,
-      ],
-    }),
+    execute: (ctx) => {
+      const info = [
+        `${yellow(`${ctx.state.user}@${ctx.state.host}`)}`,
+        dim("-------------------------"),
+        `${green("OS:")} Browser Fallback Shell`,
+        `${green("Host:")} dnakov.ooo`,
+        `${green("Shell:")} ${ctx.state.shell} (${ctx.state.theme})`,
+        `${green("Theme:")} Gruvbox Dark`,
+        `${green("Terminal:")} xterm.js`,
+        `${green("Lang:")} ${ctx.lang.toUpperCase()}`,
+      ];
+      const infoOffset = Math.max(0, Math.floor((FASTFETCH_FACE_LOGO.length - info.length) / 2));
+      const lines = FASTFETCH_FACE_LOGO.map((logoLine, idx) => {
+        const visibleLen = logoLine.replace(ANSI_CSI_RE, "").length;
+        const pad = " ".repeat(Math.max(0, FACE_LOGO_WIDTH - visibleLen) + 3);
+        const right = info[idx - infoOffset] ?? "";
+        return right ? ` ${logoLine}\x1b[0m${pad}${right}` : ` ${logoLine}\x1b[0m`;
+      });
+      return { lines };
+    },
   },
   {
     name: "open",
