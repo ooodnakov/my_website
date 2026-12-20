@@ -4,17 +4,22 @@ import tailwindcss from "@tailwindcss/vite";
 import path from "path";
 import { metaImagesPlugin } from "./vite-plugin-meta-images";
 
+const repoRoot = path.resolve(import.meta.dirname, "../..");
+
 export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
     metaImagesPlugin(),
   ],
+  optimizeDeps: {
+    exclude: ["unkernel"],
+  },
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "client", "src"),
-      "@shared": path.resolve(import.meta.dirname, "shared"),
       "@assets": path.resolve(import.meta.dirname, "attached_assets"),
+      "@mysite/terminal-engine": path.resolve(repoRoot, "packages/terminal-engine/src"),
     },
   },
   css: {
@@ -24,7 +29,7 @@ export default defineConfig({
   },
   root: path.resolve(import.meta.dirname, "client"),
   build: {
-    outDir: path.resolve(import.meta.dirname, "dist/public"),
+    outDir: path.resolve(repoRoot, "dist/public"),
     emptyOutDir: true,
   },
   server: {
@@ -32,6 +37,7 @@ export default defineConfig({
     allowedHosts: true,
     fs: {
       strict: true,
+      allow: [repoRoot],
       deny: ["**/.*"],
     },
   },

@@ -1,35 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
-
-/* ─── Meslo Nerd Font ─── */
-@font-face {
-  font-family: 'Meslo Nerd Font Mono';
-  src: url('/fonts/MesloLGSDZNerdFontMono-Regular.ttf') format('truetype');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Meslo Nerd Font Mono';
-  src: url('/fonts/MesloLGSDZNerdFontMono-Italic.ttf') format('truetype');
-  font-weight: 400;
-  font-style: italic;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Meslo Nerd Font Mono';
-  src: url('/fonts/MesloLGSDZNerdFontMono-Bold.ttf') format('truetype');
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Meslo Nerd Font Mono';
-  src: url('/fonts/MesloLGSDZNerdFontMono-BoldItalic.ttf') format('truetype');
-  font-weight: 700;
-  font-style: italic;
-  font-display: swap;
-}
+@import "./styles/fonts.css";
 
 @custom-variant dark (&:is(.dark *));
 

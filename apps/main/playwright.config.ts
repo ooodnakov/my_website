@@ -5,8 +5,8 @@ const production = process.env.PLAYWRIGHT_TEST_PRODUCTION === "1";
 export default defineConfig({
   testDir: "./client/e2e",
   testMatch: production ? ["**/terminal.spec.ts", "**/routes.spec.ts"] : "**/terminal.spec.ts",
-  timeout: 30_000,
-  expect: { timeout: 5_000 },
+  timeout: 45_000,
+  expect: { timeout: 10_000 },
   fullyParallel: true,
   workers: 2,
   reporter: "list",
@@ -16,7 +16,9 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   webServer: {
-    command: production ? "pnpm start" : "pnpm dev:client --host 127.0.0.1",
+    command: production
+      ? "bun run --cwd ../.. start"
+      : "bunx --bun vite dev --port 5000 --host 127.0.0.1",
     url: "http://127.0.0.1:5000",
     reuseExistingServer: false,
     env: { PORT: "5000" },

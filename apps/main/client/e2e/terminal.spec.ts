@@ -1,8 +1,44 @@
 import { expect, test } from "@playwright/test";
 
-test("shortcut strip and command palette expose primary navigation", async ({ page }) => {
+test("boots real unkernel Linux terminal and runs native commands, pipes, and host commands", async ({ page }) => {
   await page.goto("/");
 
+  const terminalWindow = page.locator(".terminal-window");
+  await expect(terminalWindow).toHaveAttribute("data-terminal-mode", "linux", { timeout: 25_000 });
+  await expect(page.getByTestId("terminal-runtime-badge")).toContainText("linux · unkernel");
+  await expect(page.getByRole("link", { name: /GPL-2\.0/i })).toHaveAttribute(
+    "href",
+    "/linux/THIRD-PARTY.md",
+  );
+
+  const terminal = page.locator(".xterm-helper-textarea");
+  await terminal.click();
+
+  // Real Linux kernel command
+  await page.keyboard.type("uname -s");
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".xterm-screen")).toContainText("Linux");
+
+  // Real POSIX pipeline against mounted portfolio files
+  await page.keyboard.type("printf 'one\\ntwo\\nthree\\n' | grep two | wc -l");
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".xterm-screen")).toContainText("1");
+
+  // Mounted portfolio file exists in $HOME
+  await page.keyboard.type("cat ~/README.md");
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".xterm-screen")).toContainText("T-Bank");
+
+  // Host command via /run/kw/bin + guided button
+  await page.getByRole("button", { name: /run projects in terminal/i }).click();
+  await expect(page.locator(".xterm-screen")).toContainText("lemma.txt");
+});
+
+test("shortcut strip and command palette expose primary navigation in fallback mode", async ({ page }) => {
+  await page.goto("/?shell=fallback");
+
+  await expect(page.locator(".terminal-window")).toHaveAttribute("data-terminal-mode", "fallback");
+  await expect(page.getByTestId("terminal-runtime-badge")).toContainText("zsh · fallback");
   await expect(page.getByText("shortcuts")).toBeVisible();
   await expect(page.getByRole("link", { name: "[CV]" })).toBeVisible();
 
@@ -19,8 +55,8 @@ test("shortcut strip and command palette expose primary navigation", async ({ pa
   await expect(page.locator(".xterm-screen")).toContainText("Oh My Zsh");
 });
 
-test("guided visitor actions run terminal commands", async ({ page }) => {
-  await page.goto("/");
+test("guided visitor actions run terminal commands in fallback mode", async ({ page }) => {
+  await page.goto("/?shell=fallback");
 
   await page.getByRole("button", { name: /run projects in terminal/i }).click();
   await expect(page.locator(".xterm-screen")).toContainText("lemma.txt");
@@ -28,18 +64,18 @@ test("guided visitor actions run terminal commands", async ({ page }) => {
 });
 
 test("localized metadata updates for routed home pages", async ({ page }) => {
-  await page.goto("/ru");
+  await page.goto("/ru?shell=fallback");
 
   await expect(page).toHaveTitle(/Терминальное портфолио/);
-  await expect(page.locator('html')).toHaveAttribute("lang", "ru");
+  await expect(page.locator("html")).toHaveAttribute("lang", "ru");
   await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /Терминальный хаб/);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://dnakov.ooo/ru");
   const personJsonLd = await page.locator("#person-jsonld").evaluate((element) => element.textContent ?? "");
   expect(personJsonLd).toContain("ooodnakov");
 });
 
-test("copy-contact exposes the primary email", async ({ page }) => {
-  await page.goto("/");
+test("copy-contact exposes the primary email in fallback mode", async ({ page }) => {
+  await page.goto("/?shell=fallback");
 
   const terminal = page.locator(".xterm-helper-textarea");
   await terminal.click();
@@ -49,8 +85,8 @@ test("copy-contact exposes the primary email", async ({ page }) => {
   await expect(page.locator(".xterm-screen")).toContainText("ooodnakov@yandex.ru");
 });
 
-test("terminal accepts typing and exposes reverse-search prompt", async ({ page }) => {
-  await page.goto("/");
+test("terminal accepts typing and exposes reverse-search prompt in fallback mode", async ({ page }) => {
+  await page.goto("/?shell=fallback");
 
   const terminal = page.locator(".xterm-helper-textarea");
   await terminal.click();
@@ -61,8 +97,8 @@ test("terminal accepts typing and exposes reverse-search prompt", async ({ page 
   await expect(page.locator(".xterm-screen")).toContainText("reverse-i-search");
 });
 
-test("terminal advertises zsh plugin behavior", async ({ page }) => {
-  await page.goto("/");
+test("terminal advertises zsh plugin behavior in fallback mode", async ({ page }) => {
+  await page.goto("/?shell=fallback");
 
   const terminal = page.locator(".xterm-helper-textarea");
   await terminal.click();
@@ -73,9 +109,9 @@ test("terminal advertises zsh plugin behavior", async ({ page }) => {
   await expect(page.locator(".xterm-screen")).toContainText("autosuggestions");
 });
 
-test("mobile terminal stays usable and exposes touch shortcuts", async ({ page }) => {
+test("mobile terminal stays usable and exposes touch shortcuts in fallback mode", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await page.goto("/?shell=fallback");
 
   const quickCommands = page.getByLabel("Terminal quick commands");
   await expect(quickCommands).toBeVisible();
@@ -95,8 +131,8 @@ test("mobile terminal stays usable and exposes touch shortcuts", async ({ page }
   await expect(page.locator(".terminal-surface")).toHaveCSS("min-height", "300px");
 });
 
-test("ls and eza are distinct and URL-backed files are terminal links", async ({ page }) => {
-  await page.goto("/");
+test("ls and eza are distinct and URL-backed files are terminal links in fallback mode", async ({ page }) => {
+  await page.goto("/?shell=fallback");
   const terminal = page.locator(".xterm-helper-textarea");
   await terminal.click();
   await page.keyboard.type("ls /projects");
@@ -110,13 +146,18 @@ test("ls and eza are distinct and URL-backed files are terminal links", async ({
       return null;
     }) as typeof window.open;
   });
-  const rowText = await linkedRow.textContent() ?? "";
+  const rowText = (await linkedRow.textContent()) ?? "";
   const filenameOffset = rowText.indexOf("lemma.txt");
-  const characterWidth = await page.locator(".xterm-char-measure-element").first().evaluate((element) => element.getBoundingClientRect().width / 32);
+  const characterWidth = await page
+    .locator(".xterm-char-measure-element")
+    .first()
+    .evaluate((element) => element.getBoundingClientRect().width / 32);
   const rowBox = await linkedRow.boundingBox();
   expect(rowBox).not.toBeNull();
   await page.mouse.click(rowBox!.x + characterWidth * (filenameOffset + 4), rowBox!.y + rowBox!.height / 2);
-  await expect.poll(() => page.evaluate(() => (window as Window & { openedTerminalUrl?: string }).openedTerminalUrl)).toContain("geogebra.org");
+  await expect
+    .poll(() => page.evaluate(() => (window as Window & { openedTerminalUrl?: string }).openedTerminalUrl))
+    .toContain("geogebra.org");
 
   await page.keyboard.type("eza -la /projects");
   await page.keyboard.press("Enter");
@@ -130,16 +171,18 @@ test("ls and eza are distinct and URL-backed files are terminal links", async ({
   await page.evaluate(() => {
     (window as Window & { openedTerminalUrl?: string }).openedTerminalUrl = undefined;
   });
-  const aRowText = await aRow.textContent() ?? "";
+  const aRowText = (await aRow.textContent()) ?? "";
   const aFilenameOffset = aRowText.indexOf("lemma.txt");
   const aRowBox = await aRow.boundingBox();
   expect(aRowBox).not.toBeNull();
   await page.mouse.click(aRowBox!.x + characterWidth * (aFilenameOffset + 4), aRowBox!.y + aRowBox!.height / 2);
-  await expect.poll(() => page.evaluate(() => (window as Window & { openedTerminalUrl?: string }).openedTerminalUrl)).toContain("geogebra.org");
+  await expect
+    .poll(() => page.evaluate(() => (window as Window & { openedTerminalUrl?: string }).openedTerminalUrl))
+    .toContain("geogebra.org");
 });
 
-test("same-origin relative terminal links open safely", async ({ page }) => {
-  await page.goto("/");
+test("same-origin relative terminal links open safely in fallback mode", async ({ page }) => {
+  await page.goto("/?shell=fallback");
   const terminal = page.locator(".xterm-helper-textarea");
   await terminal.click();
   await page.keyboard.type("ls /quicklinks");
@@ -153,20 +196,25 @@ test("same-origin relative terminal links open safely", async ({ page }) => {
       return null;
     }) as typeof window.open;
   });
-  const rowText = await linkedRow.textContent() ?? "";
+  const rowText = (await linkedRow.textContent()) ?? "";
   const filenameOffset = rowText.indexOf("cv.txt");
-  const characterWidth = await page.locator(".xterm-char-measure-element").first().evaluate((element) => element.getBoundingClientRect().width / 32);
+  const characterWidth = await page
+    .locator(".xterm-char-measure-element")
+    .first()
+    .evaluate((element) => element.getBoundingClientRect().width / 32);
   const rowBox = await linkedRow.boundingBox();
   expect(rowBox).not.toBeNull();
   await page.mouse.click(rowBox!.x + characterWidth * (filenameOffset + 2), rowBox!.y + rowBox!.height / 2);
-  await expect.poll(() => page.evaluate(() => (window as Window & { openedTerminalUrl?: string }).openedTerminalUrl)).toBe("/cv/en");
+  await expect
+    .poll(() => page.evaluate(() => (window as Window & { openedTerminalUrl?: string }).openedTerminalUrl))
+    .toBe("/cv/en");
 });
 
 for (const lang of ["en", "ru"]) {
   for (const width of [1280, 320]) {
     test(`same-origin terminal links open safely: ${lang}, ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
-      await page.goto(`/${lang}`);
+      await page.goto(`/${lang}?shell=fallback`);
       await page.locator(".xterm-helper-textarea").click();
       await page.keyboard.type("ls /quicklinks");
       await page.keyboard.press("Enter");
@@ -175,22 +223,31 @@ for (const lang of ["en", "ru"]) {
       await page.evaluate(() => {
         (window as Window & { openedTerminalLink?: string[] }).openedTerminalLink = undefined;
         window.open = ((url?: string | URL, target?: string, features?: string) => {
-          (window as Window & { openedTerminalLink?: string[] }).openedTerminalLink = [String(url), String(target), String(features)];
+          (window as Window & { openedTerminalLink?: string[] }).openedTerminalLink = [
+            String(url),
+            String(target),
+            String(features),
+          ];
           return null;
         }) as typeof window.open;
       });
-      const rowText = await linkedRow.textContent() ?? "";
+      const rowText = (await linkedRow.textContent()) ?? "";
       const filenameOffset = rowText.indexOf("cv.txt");
-      const characterWidth = await page.locator(".xterm-char-measure-element").first().evaluate((element) => element.getBoundingClientRect().width / 32);
+      const characterWidth = await page
+        .locator(".xterm-char-measure-element")
+        .first()
+        .evaluate((element) => element.getBoundingClientRect().width / 32);
       const rowBox = await linkedRow.boundingBox();
       expect(rowBox).not.toBeNull();
       await page.mouse.click(rowBox!.x + characterWidth * (filenameOffset + 2), rowBox!.y + rowBox!.height / 2);
-      await expect.poll(() => page.evaluate(() => (window as Window & { openedTerminalLink?: string[] }).openedTerminalLink)).toEqual([`/cv/${lang}`, "_blank", "noopener,noreferrer"]);
+      await expect
+        .poll(() => page.evaluate(() => (window as Window & { openedTerminalLink?: string[] }).openedTerminalLink))
+        .toEqual([`/cv/${lang}`, "_blank", "noopener,noreferrer"]);
     });
   }
 
   test(`mailto terminal links open safely: ${lang}`, async ({ page }) => {
-    await page.goto(`/${lang}`);
+    await page.goto(`/${lang}?shell=fallback`);
     await page.locator(".xterm-helper-textarea").click();
     await page.keyboard.type("ls /contact");
     await page.keyboard.press("Enter");
@@ -200,16 +257,25 @@ for (const lang of ["en", "ru"]) {
     await page.evaluate(() => {
       (window as Window & { openedTerminalLink?: string[] }).openedTerminalLink = undefined;
       window.open = ((url?: string | URL, target?: string, features?: string) => {
-        (window as Window & { openedTerminalLink?: string[] }).openedTerminalLink = [String(url), String(target), String(features)];
+        (window as Window & { openedTerminalLink?: string[] }).openedTerminalLink = [
+          String(url),
+          String(target),
+          String(features),
+        ];
         return null;
       }) as typeof window.open;
     });
-    const rowText = await linkedRow.textContent() ?? "";
+    const rowText = (await linkedRow.textContent()) ?? "";
     const offset = rowText.indexOf(filename);
-    const characterWidth = await page.locator(".xterm-char-measure-element").first().evaluate((element) => element.getBoundingClientRect().width / 32);
+    const characterWidth = await page
+      .locator(".xterm-char-measure-element")
+      .first()
+      .evaluate((element) => element.getBoundingClientRect().width / 32);
     const rowBox = await linkedRow.boundingBox();
     expect(rowBox).not.toBeNull();
     await page.mouse.click(rowBox!.x + characterWidth * (offset + 2), rowBox!.y + rowBox!.height / 2);
-    await expect.poll(() => page.evaluate(() => (window as Window & { openedTerminalLink?: string[] }).openedTerminalLink)).toEqual(["mailto:ooodnakov@yandex.ru", "_blank", "noopener,noreferrer"]);
+    await expect
+      .poll(() => page.evaluate(() => (window as Window & { openedTerminalLink?: string[] }).openedTerminalLink))
+      .toEqual(["mailto:ooodnakov@yandex.ru", "_blank", "noopener,noreferrer"]);
   });
 }

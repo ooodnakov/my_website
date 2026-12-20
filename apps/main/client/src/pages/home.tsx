@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { TerminalRuntimeDetail, TerminalRuntimeMode } from "@mysite/terminal-engine";
 import { useToast } from "@/hooks/use-toast";
 import { Language, homeContent } from "@/data/home";
 import { Header, Footer } from "@/components/home";
@@ -18,7 +19,41 @@ export default function Home({ lang }: HomeProps) {
     | undefined;
   const shortcutLabel = lang === "ru" ? "ссылки" : "shortcuts";
   const [isPaletteOpen, setPaletteOpen] = useState(false);
+  const [runtimeMode, setRuntimeMode] = useState<TerminalRuntimeMode>("booting");
+  const [runtimeDetail, setRuntimeDetail] = useState<TerminalRuntimeDetail | undefined>(undefined);
   const terminalRef = useRef<XTermTerminalHandle>(null);
+
+  const handleRuntimeChange = useCallback(
+    (mode: TerminalRuntimeMode, detail?: TerminalRuntimeDetail) => {
+      setRuntimeMode(mode);
+      setRuntimeDetail(detail);
+    },
+    [],
+  );
+
+  const runtimeBadge = useMemo(() => {
+    if (runtimeMode === "linux") {
+      const shellName = runtimeDetail?.shellPath?.split("/").pop() || "zsh";
+      return {
+        label: "linux · unkernel",
+        status: shellName,
+        dotClass: "bg-[#b8bb26] shadow-[0_0_8px_#b8bb26]",
+      };
+    }
+    if (runtimeMode === "fallback") {
+      return {
+        label: "zsh · fallback",
+        status: "fallback",
+        dotClass: "bg-[#83a598] shadow-[0_0_8px_#83a598]",
+      };
+    }
+    return {
+      label: "booting...",
+      status: "booting",
+      dotClass: "bg-[#fabd2f] shadow-[0_0_8px_#fabd2f] animate-pulse",
+    };
+  }, [runtimeMode, runtimeDetail]);
+
   const paletteCopy = lang === "ru"
     ? { button: "[палитра]", title: "Командная палитра", hint: "Быстрые команды и ссылки", close: "Закрыть", busy: "Терминал занят. Пожалуйста, подождите." }
     : { button: "[palette]", title: "Command palette", hint: "Fast commands and links", close: "Close", busy: "Terminal is busy. Please wait." };
@@ -76,7 +111,10 @@ export default function Home({ lang }: HomeProps) {
       <main className="mx-auto w-full max-w-5xl flex-grow flex flex-col justify-center py-4 sm:py-8">
 
         {/* Terminal Window Decoration */}
-        <div className="terminal-window w-full overflow-hidden rounded-xl border border-[#504945] bg-[#282828] shadow-2xl">
+        <div
+          className="terminal-window w-full overflow-hidden rounded-xl border border-[#504945] bg-[#282828] shadow-2xl"
+          data-terminal-mode={runtimeMode}
+        >
 
           {/* Mac-like Window Header */}
           <div className="bg-[#3c3836]/95 px-3 py-2.5 sm:px-4 flex items-center justify-between border-b border-[#504945]">
@@ -85,15 +123,20 @@ export default function Home({ lang }: HomeProps) {
               <div className="w-3 h-3 rounded-full bg-[#d79921]"></div>
               <div className="w-3 h-3 rounded-full bg-[#98971a]"></div>
             </div>
-            <div className="flex items-center gap-2 text-[#d5c4a1] text-[11px] sm:text-xs font-semibold">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#b8bb26] shadow-[0_0_8px_#b8bb26]" aria-hidden="true" />
-              zsh · user@main:~
+            <div
+              className="flex items-center gap-2 text-[#d5c4a1] text-[11px] sm:text-xs font-semibold"
+              data-testid="terminal-runtime-badge"
+            >
+              <span className={`h-1.5 w-1.5 rounded-full ${runtimeBadge.dotClass}`} aria-hidden="true" />
+              {runtimeBadge.label}
             </div>
-            <div className="hidden w-16 text-right text-[10px] text-[#928374] sm:block">online</div>
+            <div className="hidden w-16 text-right text-[10px] text-[#928374] sm:block">
+              {runtimeBadge.status}
+            </div>
           </div>
 
           {/* Actual XTerm */}
-          <XTermTerminal ref={terminalRef} lang={lang} />
+          <XTermTerminal ref={terminalRef} lang={lang} onRuntimeChange={handleRuntimeChange} />
 
           <div className="border-t border-[#504945] bg-[#282828] px-4 py-3 text-xs text-[#a89984]">
             <div className="flex flex-wrap items-center gap-2">
@@ -187,7 +230,7 @@ export default function Home({ lang }: HomeProps) {
       </main>
 
       <div className="mt-auto">
-          <Footer />
+        <Footer />
       </div>
     </div>
   );
