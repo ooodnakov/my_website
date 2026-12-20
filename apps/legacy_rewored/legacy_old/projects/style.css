@@ -84,11 +84,9 @@ ul {
 }
 
 .page-header {
-  background-color: #0f172a;
-  background-image: url("https://dnakov.ooo/projects/img/logo.svg");
+  background-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.52) 0%, rgba(0, 0, 0, 0) 100%);
   background-repeat: no-repeat;
-  background-position: 32px center;
-  background-size: 240px auto;
+  background-position: center top;
 }
 
 .background-pic {
@@ -211,10 +209,21 @@ div .o-5 {
 }
 
 div .o-dnako {
-  background-image: url("https://main.dnakov.ooo/projects/img/O-dnako.svg");
   position: absolute;
-  right: -1700%;
-  width: 1700%;
+  left: 100%;
+  top: 0;
+  width: auto;
+  height: 50px;
+  padding-left: 6px;
+  font-family: Ubuntu, Helvetica, Arial, sans-serif;
+  font-size: 68px;
+  line-height: 50px;
+  font-weight: 400;
+  color: #000000;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: flex-end;
+  transform: translateY(2px);
 }
 
 .level {
@@ -355,6 +364,10 @@ div .o-dnako {
   }
 
   div .o-dnako {
-      width: 1700%;
+      height: 25px;
+      padding-left: 3px;
+      font-size: 34px;
+      line-height: 25px;
+      transform: translateY(1px);
   }
 }

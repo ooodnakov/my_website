@@ -1,4 +1,3 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 40" role="img" aria-label="Odnakov">
-  <rect width="240" height="40" fill="#0f172a"/>
-  <text x="12" y="27" fill="#64ff97" font-size="22" font-family="Ubuntu, Arial, sans-serif">ODNAKOV</text>
+  <text x="4" y="29" fill="#ffffff" font-size="24" font-weight="500" font-family="Ubuntu, Helvetica, Arial, sans-serif" letter-spacing="2">ODNAKOV</text>
 </svg>
