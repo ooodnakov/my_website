@@ -24,7 +24,7 @@ STOCK_ALPINE_SIZE="4046848"
 THIRD_PARTY_URL="https://github.com/pithings/unkernel/releases/download/${UNKERNEL_RELEASE}/THIRD-PARTY.md"
 
 DISTRO_NAME="portfolio-alpine"
-PACKAGES="${PORTFOLIO_PACKAGES:-zsh eza jq vim git curl ncurses-terminfo-base}"
+PACKAGES="${PORTFOLIO_PACKAGES:-zsh eza jq vim git curl fastfetch ncurses-terminfo-base}"
 EPOCH="${SOURCE_DATE_EPOCH:-1765411200}"
 PREFETCH_WHOLE_MAX=16777216
 
@@ -144,6 +144,10 @@ for vimdir in "${STAGE}"/usr/share/vim/vim*; do
     fi
   fi
 done
+
+# Trim PCI hardware IDs (no PCI bus in unkernel) and extra fastfetch example presets
+# to keep the compressed EROFS under unkernel's 16 MiB single-fetch prefetch threshold.
+rm -rf "${STAGE}/usr/share/hwdata/pci.ids" "${STAGE}/usr/share/fastfetch/presets/examples"
 
 # Remove unkernel's busybox wget curl shim now that real /usr/bin/curl is installed.
 if [[ -x "${STAGE}/usr/bin/curl" ]] && [[ -f "${STAGE}/usr/local/bin/curl" ]]; then

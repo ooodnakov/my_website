@@ -223,10 +223,11 @@ if [[ -o interactive ]]; then
   zle -N accept-line _oooconf_transient_accept_line
 fi
 
-# Modern listing aliases
+# Modern listing & system aliases
 alias a='eza -lah --git --color-scale all -g --smart-group --icons always --hyperlink'
 alias ll='eza -la'
 alias la='eza -la'
+alias ff='fastfetch'
 
 if [[ ! -w /lib/apk/db ]] && command -v sudo >/dev/null 2>&1; then
   alias apk='sudo apk'

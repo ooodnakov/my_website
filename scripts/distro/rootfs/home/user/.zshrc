@@ -48,7 +48,8 @@ if (( ! $+functions[_oooconf_precmd] )); then
   PROMPT='%F{242}╭─%K{238} %F{255} %F{246}│ %F{39}%B%~%b %k%F{238}%f'$'\n''%F{242}╰─%F{76}❯%f '
 fi
 
-# Modern listing aliases
+# Modern listing & system aliases
 alias a='eza -lah --git --color-scale all -g --smart-group --icons always --hyperlink'
 alias ll='eza -la'
 alias la='eza -la'
+alias ff='fastfetch'

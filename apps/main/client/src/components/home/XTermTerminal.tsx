@@ -53,7 +53,7 @@ export const XTermTerminal = forwardRef<XTermTerminalHandle, XTermTerminalProps>
         fontFamily:
           '"Meslo Nerd Font Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
         fontSize: window.matchMedia("(max-width: 640px)").matches ? 12 : 14,
-        lineHeight: 1.25,
+        lineHeight: 1,
         letterSpacing: 0,
         scrollback: 2000,
         smoothScrollDuration: 100,

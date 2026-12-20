@@ -699,6 +699,25 @@ export const builtinCommandDefinitions: CommandDefinition[] = [
     }),
   },
   {
+    name: "fastfetch",
+    aliases: ["ff"],
+    category: "system",
+    summary: "Display system and runtime summary",
+    usage: "fastfetch",
+    execute: (ctx) => ({
+      lines: [
+        `${cyan("       .hddddddddddddddddddddddh.")}     ${yellow(`${ctx.state.user}@${ctx.state.host}`)}`,
+        `${cyan("      :dddddddddddddddddddddddddd:")}    ${dim("-------------------------")}`,
+        `${cyan("     /dddddddddddddddddddddddddddd/")}   ${green("OS:")} Browser Fallback Shell`,
+        `${cyan("    +dddddddddddddddddddddddddddddd+")}  ${green("Host:")} dnakov.ooo`,
+        `${cyan("  `sdddddddddddddddddddddddddddddddds`")} ${green("Shell:")} ${ctx.state.shell} (${ctx.state.theme})`,
+        `${cyan(" `ydddddddddddd++hddddddddddddddddddy`")} ${green("Theme:")} Gruvbox Dark`,
+        `${cyan(".hddddddddddd+`  `+ddddh:-sddddddddddh.")} ${green("Terminal:")} xterm.js`,
+        `${cyan("hdddddddddd+`      `+y:    .sdddddddddh")} ${green("Lang:")} ${ctx.lang.toUpperCase()}`,
+      ],
+    }),
+  },
+  {
     name: "open",
     category: "portfolio",
     summary: "Open a URL-backed virtual file",

@@ -24,6 +24,9 @@ else
   alias ll='ls -la'
   alias la='ls -la'
 fi
+if command -v fastfetch >/dev/null 2>&1; then
+  alias ff='fastfetch'
+fi
 `;
 
 export const DEFAULT_PROFILE = `export PATH="/run/kw/bin:$HOME/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/lib/kw/bin"
