@@ -46,6 +46,6 @@ bindkey '^[[1;5D' backward-word
 PROMPT='%F{142}%Bzsh%b%f %F{214}%n%f%F{245}@%f%F{142}main%f %F{109}%~%f %F{142}%B❯%b%f '
 
 # Modern listing aliases
-alias a='eza -lah --git --color-scale all -g --smart-group --icons always --hyperlink auto'
+alias a='eza -lah --git --color-scale all -g --smart-group --icons always --hyperlink'
 alias ll='eza -la'
 alias la='eza -la'
