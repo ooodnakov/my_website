@@ -7,7 +7,13 @@ export interface ServerOptions {
   publicDir?: string;
   legacySourceDir?: string;
   enableWisp?: boolean;
+  apkMirrorOrigin?: string;
 }
+
+const DEFAULT_APK_MIRROR_ORIGIN = "https://dl-cdn.alpinelinux.org";
+// Strict allowlist: only official Alpine aarch64 package indexes and signed .apk archives.
+const APK_MIRROR_PATH_RE =
+  /^\/apk-mirror\/(alpine\/v\d+\.\d+\/(?:main|community)\/aarch64\/(?:APKINDEX\.tar\.gz|[A-Za-z0-9._+-]+\.apk))$/;
 
 interface WispSocketData {
   path: string;
@@ -371,6 +377,72 @@ function serveStaticInDir(
   return null;
 }
 
+async function handleApkMirror(
+  req: Request,
+  pathname: string,
+  mirrorOrigin: string,
+): Promise<Response> {
+  const match = APK_MIRROR_PATH_RE.exec(pathname);
+  if (!match) {
+    return new Response("Not Found", {
+      status: 404,
+      headers: { "Cache-Control": "no-store" },
+    });
+  }
+
+  const upstreamPath = match[1];
+  const upstreamUrl = `${mirrorOrigin.replace(/\/+$/, "")}/${upstreamPath}`;
+  const upstreamHeaders = new Headers({ "User-Agent": "dnakov-ooo-apk-mirror/1.0" });
+  for (const name of ["if-modified-since", "if-none-match", "range"]) {
+    const val = req.headers.get(name);
+    if (val) upstreamHeaders.set(name, val);
+  }
+
+  let upstream: Response;
+  try {
+    upstream = await fetch(upstreamUrl, {
+      method: req.method,
+      headers: upstreamHeaders,
+      redirect: "follow",
+      signal: AbortSignal.timeout(20_000),
+    });
+  } catch {
+    return new Response("Bad Gateway", {
+      status: 502,
+      headers: { "Cache-Control": "no-store" },
+    });
+  }
+
+  const headers = new Headers();
+  const contentType = upstream.headers.get("content-type");
+  if (contentType) headers.set("Content-Type", contentType);
+  const contentLength = upstream.headers.get("content-length");
+  if (contentLength) headers.set("Content-Length", contentLength);
+  const contentRange = upstream.headers.get("content-range");
+  if (contentRange) headers.set("Content-Range", contentRange);
+  const acceptRanges = upstream.headers.get("accept-ranges");
+  if (acceptRanges) headers.set("Accept-Ranges", acceptRanges);
+  const etag = upstream.headers.get("etag");
+  if (etag) headers.set("ETag", etag);
+  const lastModified = upstream.headers.get("last-modified");
+  if (lastModified) headers.set("Last-Modified", lastModified);
+
+  if (upstream.ok) {
+    const isIndex = upstreamPath.endsWith("/APKINDEX.tar.gz");
+    headers.set(
+      "Cache-Control",
+      isIndex ? "public, max-age=300" : "public, max-age=86400, immutable",
+    );
+  } else {
+    headers.set("Cache-Control", "no-store");
+  }
+
+  return new Response(req.method === "HEAD" ? null : upstream.body, {
+    status: upstream.status,
+    headers,
+  });
+}
+
 export function createServer(options: ServerOptions = {}) {
   const port = options.port ?? Number.parseInt(process.env.PORT ?? "5000", 10);
   const hostname = options.hostname ?? process.env.HOST ?? "0.0.0.0";
@@ -381,6 +453,8 @@ export function createServer(options: ServerOptions = {}) {
     options.legacySourceDir ?? process.env.LEGACY_SOURCE_DIR ?? DEFAULT_LEGACY_SOURCE_DIR,
   );
   const enableWisp = options.enableWisp ?? process.env.ENABLE_WISP === "1";
+  const apkMirrorOrigin =
+    options.apkMirrorOrigin ?? process.env.APK_MIRROR_ORIGIN ?? DEFAULT_APK_MIRROR_ORIGIN;
 
   const cvDir = path.join(publicDir, "cv");
   const legacyDir = path.join(publicDir, "legacy");
@@ -430,6 +504,11 @@ export function createServer(options: ServerOptions = {}) {
             "Cache-Control": "no-store",
           },
         });
+      }
+
+      // Narrow read-only Alpine aarch64 package mirror proxy for in-browser `apk add`.
+      if (pathname === "/apk-mirror" || pathname.startsWith("/apk-mirror/")) {
+        return handleApkMirror(req, pathname, apkMirrorOrigin);
       }
 
       // Legacy CV PDFs and vCard routes.

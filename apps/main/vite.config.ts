@@ -125,6 +125,35 @@ function subpagesDevPlugin(): Plugin {
           return next();
         }
 
+        const apkMatch =
+          /^\/apk-mirror\/(alpine\/v\d+\.\d+\/(?:main|community)\/aarch64\/(?:APKINDEX\.tar\.gz|[A-Za-z0-9._+-]+\.apk))$/.exec(
+            pathname,
+          );
+        if (apkMatch) {
+          void fetch(`https://dl-cdn.alpinelinux.org/${apkMatch[1]}`, {
+            method: req.method,
+            redirect: "follow",
+          })
+            .then(async (upstream) => {
+              res.statusCode = upstream.status;
+              const ct = upstream.headers.get("content-type");
+              if (ct) res.setHeader("Content-Type", ct);
+              const cl = upstream.headers.get("content-length");
+              if (cl) res.setHeader("Content-Length", cl);
+              if (req.method === "HEAD") {
+                res.end();
+                return;
+              }
+              const buf = Buffer.from(await upstream.arrayBuffer());
+              res.end(buf);
+            })
+            .catch(() => {
+              res.statusCode = 502;
+              res.end("Bad Gateway");
+            });
+          return;
+        }
+
         const redirect = DEV_REDIRECTS.get(pathname);
         if (redirect) {
           res.statusCode = 302;

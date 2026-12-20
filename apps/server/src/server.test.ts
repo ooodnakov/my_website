@@ -370,4 +370,67 @@ describe("@mysite/server", () => {
       wispServer.stop(true);
     }
   });
+
+  test("proxies allowlisted /apk-mirror/ Alpine packages and rejects arbitrary paths", async () => {
+    const mockUpstream = Bun.serve({
+      port: 0,
+      hostname: "127.0.0.1",
+      fetch(req) {
+        const { pathname } = new URL(req.url);
+        if (pathname === "/alpine/v3.24/main/aarch64/APKINDEX.tar.gz") {
+          return new Response("fake-index", {
+            status: 200,
+            headers: { "Content-Type": "application/gzip" },
+          });
+        }
+        if (pathname === "/alpine/v3.24/community/aarch64/htop-3.3.0-r0.apk") {
+          return new Response("fake-apk-bytes", {
+            status: 200,
+            headers: { "Content-Type": "application/octet-stream" },
+          });
+        }
+        return new Response("Not Found", { status: 404 });
+      },
+    });
+
+    const mirrorServer = createServer({
+      port: 0,
+      hostname: "127.0.0.1",
+      publicDir,
+      legacySourceDir,
+      apkMirrorOrigin: `http://127.0.0.1:${mockUpstream.port}`,
+    });
+
+    try {
+      const mirrorBase = `http://127.0.0.1:${mirrorServer.port}`;
+
+      const idxRes = await fetch(`${mirrorBase}/apk-mirror/alpine/v3.24/main/aarch64/APKINDEX.tar.gz`);
+      expect(idxRes.status).toBe(200);
+      expect(await idxRes.text()).toBe("fake-index");
+      expect(idxRes.headers.get("cache-control")).toBe("public, max-age=300");
+
+      const apkRes = await fetch(
+        `${mirrorBase}/apk-mirror/alpine/v3.24/community/aarch64/htop-3.3.0-r0.apk`,
+      );
+      expect(apkRes.status).toBe(200);
+      expect(await apkRes.text()).toBe("fake-apk-bytes");
+      expect(apkRes.headers.get("cache-control")).toBe("public, max-age=86400, immutable");
+
+      // Disallowed architecture, repo, extension, or traversal must return 404
+      for (const badPath of [
+        "/apk-mirror/",
+        "/apk-mirror/alpine/v3.24/main/x86_64/APKINDEX.tar.gz",
+        "/apk-mirror/alpine/v3.24/testing/aarch64/APKINDEX.tar.gz",
+        "/apk-mirror/alpine/v3.24/main/aarch64/evil.sh",
+        "/apk-mirror/alpine/v3.24/main/aarch64/%2e%2e/secret.apk",
+        "/apk-mirror/etc/passwd",
+      ]) {
+        const res = await fetch(`${mirrorBase}${badPath}`);
+        expect(res.status).toBe(404);
+      }
+    } finally {
+      mirrorServer.stop(true);
+      mockUpstream.stop(true);
+    }
+  });
 });

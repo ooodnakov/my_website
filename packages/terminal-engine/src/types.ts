@@ -67,6 +67,8 @@ export type TerminalRuntimeMode = "booting" | "linux" | "fallback";
 
 export interface TerminalRuntimeDetail {
   stage?: string;
+  progress?: number;
+  label?: string;
   distroName?: string;
   shellPath?: string;
   transport?: string;

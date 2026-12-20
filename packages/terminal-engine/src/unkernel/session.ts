@@ -92,6 +92,32 @@ function formatProgressLabel(progress: BootProgress): string {
   }
 }
 
+function formatProgressPercent(progress: BootProgress): number {
+  switch (progress.stage) {
+    case "worker":
+      return 12;
+    case "download": {
+      if (progress.total && progress.total > 0) {
+        const ratio = Math.min(1, Math.max(0, progress.loaded / progress.total));
+        return Math.round(15 + ratio * 35);
+      }
+      return 28;
+    }
+    case "compile":
+      return 55;
+    case "compiled":
+      return 64;
+    case "memory":
+      return 68;
+    case "instantiate":
+      return 74;
+    case "start":
+      return 80;
+    default:
+      return 40;
+  }
+}
+
 function isSupportFailure(error: unknown): boolean {
   if (!error || typeof error !== "object") return false;
   const candidate = error as { stage?: string; message?: string };
@@ -148,13 +174,16 @@ export class TerminalSession implements ITerminalSession {
   private setMode(mode: TerminalRuntimeMode, detail?: TerminalRuntimeDetail) {
     this._mode = mode;
     if (!this.disposed) {
+      if (this.options.term.options) {
+        this.options.term.options.disableStdin = mode === "booting";
+      }
       this.options.onModeChange?.(mode, detail);
     }
   }
 
-  private writeStatusLine(message: string) {
-    if (this.disposed) return;
-    this.options.term.write(`\r\x1b[K\x1b[38;5;246m[unkernel] ${message}\x1b[0m`);
+  private writeStatusLine(_message: string) {
+    // Boot progress is surfaced via structured onModeChange("booting", detail)
+    // so the terminal UI can display a clean overlay without polluting the PTY.
   }
 
   private clearStatusLine() {
@@ -206,7 +235,7 @@ export class TerminalSession implements ITerminalSession {
       return;
     }
 
-    this.setMode("booting", { stage: "init" });
+    this.setMode("booting", { stage: "init", progress: 6, label: "booting Linux..." });
     this.writeStatusLine("booting Linux...");
 
     const abortController = new AbortController();
@@ -253,6 +282,7 @@ export class TerminalSession implements ITerminalSession {
       }
 
       this.vm = vm;
+      this.setMode("booting", { stage: "mount", progress: 86, label: "mounting portfolio..." });
       this.writeStatusLine("mounting portfolio...");
 
       let probe: GuestProbe = {
@@ -311,6 +341,7 @@ export class TerminalSession implements ITerminalSession {
       if (this.disposed) return;
 
       this.clearStatusLine();
+      this.setMode("booting", { stage: "shell", progress: 94, label: "starting zsh..." });
       this.writeLinuxWelcome(this.runtimeInfo.distroName, this.runtimeInfo.shellPath);
 
       await this.spawnShellPty(vm, probe.zshPath || undefined, mountPath);
@@ -318,6 +349,8 @@ export class TerminalSession implements ITerminalSession {
       if (this.disposed) return;
 
       this.setMode("linux", {
+        stage: "ready",
+        progress: 100,
         distroName: this.runtimeInfo.distroName,
         shellPath: this.runtimeInfo.shellPath,
         transport: vm.transport,
@@ -343,11 +376,33 @@ export class TerminalSession implements ITerminalSession {
     const canUseWorker =
       (this.options.preferWorker ?? true) && typeof Worker === "function";
 
+    const apkMirrorBase =
+      typeof window !== "undefined" &&
+      window.location?.origin &&
+      /^https?:\/\//.test(window.location.origin)
+        ? `${window.location.origin}/apk-mirror`
+        : undefined;
+
+    const net = apkMirrorBase
+      ? {
+          kind: "net" as const,
+          optional: true,
+          backend: {
+            kind: "wisp" as const,
+            servers: [] as string[],
+            routes: {
+              "dl-cdn.alpinelinux.org": apkMirrorBase,
+            },
+          },
+        }
+      : undefined;
+
     const tryBoot = async (worker: boolean, distroUrl: string | undefined) => {
       return createKernel({
         worker,
         cpus: 1,
         distro: distroUrl,
+        net,
         commands,
         consoleSize: { cols: this.lastCols, rows: this.lastRows },
         signal,
@@ -355,7 +410,11 @@ export class TerminalSession implements ITerminalSession {
         onProgress: (progress) => {
           const label = formatProgressLabel(progress);
           this.writeStatusLine(label);
-          this.setMode("booting", { stage: progress.stage });
+          this.setMode("booting", {
+            stage: progress.stage,
+            progress: formatProgressPercent(progress),
+            label,
+          });
         },
       });
     };
@@ -454,12 +513,27 @@ export class TerminalSession implements ITerminalSession {
 
     this.dataDisposable?.dispose();
     this.dataDisposable = this.options.term.onData((data) => {
-      if (this.disposed || !this.pty) return;
+      if (this.disposed || !this.pty || this._mode === "booting") return;
       void this.pty.write(data).catch(() => {});
     });
 
     const reader = pty.output.getReader();
     this.ptyReader = reader;
+    let firstOutputSettled = false;
+    let resolveFirstOutput: () => void = () => {};
+    const firstOutputReady = new Promise<void>((resolve) => {
+      resolveFirstOutput = resolve;
+    });
+    const finishFirstOutput = () => {
+      if (firstOutputSettled) return;
+      firstOutputSettled = true;
+      clearTimeout(firstOutputTimer);
+      resolveFirstOutput();
+    };
+    const firstOutputTimer = setTimeout(finishFirstOutput, 5000);
+    const promptDecoder = new TextDecoder();
+    let bootTranscript = "";
+
     void (async () => {
       try {
         while (!this.disposed) {
@@ -467,11 +541,22 @@ export class TerminalSession implements ITerminalSession {
           if (done) break;
           if (value && value.length > 0 && !this.disposed) {
             this.options.term.write(value);
+            if (!firstOutputSettled) {
+              bootTranscript += promptDecoder.decode(value, { stream: true });
+              if (
+                bootTranscript.includes("❯") ||
+                bootTranscript.includes("╭─") ||
+                /[$#>] \s*$/.test(bootTranscript)
+              ) {
+                finishFirstOutput();
+              }
+            }
           }
         }
       } catch {
         // Ignore stream cancellation / disposal errors
       } finally {
+        finishFirstOutput();
         try {
           reader.releaseLock();
         } catch {
@@ -480,6 +565,8 @@ export class TerminalSession implements ITerminalSession {
         if (this.ptyReader === reader) this.ptyReader = null;
       }
     })();
+
+    await firstOutputReady;
 
     void pty.ended
       .then((end) => {

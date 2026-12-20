@@ -149,6 +149,11 @@ done
 # to keep the compressed EROFS under unkernel's 16 MiB single-fetch prefetch threshold.
 rm -rf "${STAGE}/usr/share/hwdata/pci.ids" "${STAGE}/usr/share/fastfetch/presets/examples"
 
+# Route guest apk requests over plain HTTP so unkernel's fetchRoutes() can
+# proxy dl-cdn.alpinelinux.org through the site's HTTPS /apk-mirror endpoint.
+# Package integrity remains cryptographically verified by /etc/apk/keys/*.
+sed -i 's|^https://dl-cdn\.alpinelinux\.org/|http://dl-cdn.alpinelinux.org/|g' "${STAGE}/etc/apk/repositories"
+
 # Remove unkernel's busybox wget curl shim now that real /usr/bin/curl is installed.
 if [[ -x "${STAGE}/usr/bin/curl" ]] && [[ -f "${STAGE}/usr/local/bin/curl" ]]; then
   rm -f "${STAGE}/usr/local/bin/curl"
@@ -192,7 +197,8 @@ TREE_HASH="$(
         "${SCRIPT_DIR}/rootfs/etc/zsh/zshrc" \
         "${SCRIPT_DIR}/rootfs/home/user/.zshrc" \
         "${SCRIPT_DIR}/rootfs/etc/fastfetch/face.ansi" \
-        "${SCRIPT_DIR}/rootfs/etc/fastfetch/config.jsonc"
+        "${SCRIPT_DIR}/rootfs/etc/fastfetch/config.jsonc" \
+        "${STAGE}/etc/apk/repositories"
     cat "${STAGE}/etc/apk/world"
   } | sha256sum | cut -c1-16
 )"
