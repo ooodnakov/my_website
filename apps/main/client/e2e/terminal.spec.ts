@@ -32,6 +32,20 @@ test("boots real unkernel Linux terminal and runs native commands, pipes, and ho
   // Host command via /run/kw/bin + guided button
   await page.getByRole("button", { name: /run projects in terminal/i }).click();
   await expect(page.locator(".xterm-screen")).toContainText("lemma.txt");
+
+  // Client-side EN -> RU switch updates UI, metadata, and mounted Linux files without reloading or rebooting VM
+  await page.evaluate(() => {
+    (window as unknown as { __noReloadSentinel?: string }).__noReloadSentinel = "alive";
+  });
+  await page.getByRole("link", { name: "[RU]", exact: true }).click();
+  await expect(page).toHaveURL(/\/ru$/);
+  await expect(page.locator("html")).toHaveAttribute("lang", "ru");
+  await expect(page.getByText("гость", { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { __noReloadSentinel?: string }).__noReloadSentinel)).toBe("alive");
+  await expect(page.locator("[data-terminal-mode]")).toHaveAttribute("data-terminal-mode", "linux");
+  await expect(page.locator(".xterm-screen")).toContainText("lemma.txt");
+  await page.getByRole("button", { name: /запустить tour в терминале/i }).click();
+  await expect(page.locator(".xterm-screen")).toContainText("Тур");
 });
 
 test("shortcut strip and command palette expose primary navigation in fallback mode", async ({ page }) => {
