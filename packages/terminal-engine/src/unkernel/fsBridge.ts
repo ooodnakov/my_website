@@ -15,7 +15,7 @@ setopt HIST_IGNORE_DUPS SHARE_HISTORY AUTO_CD
 PROMPT='%F{220}zsh%f %B%F{cyan}%n@main%f%b %B%F{blue}%~%f%b %B%F{green}❯%f%b '
 
 if command -v eza >/dev/null 2>&1; then
-  alias a='eza -lah --git --color-scale all -g --smart-group --icons always --hyperlink auto'
+  alias a='eza -lah --git --color-scale all -g --smart-group --icons always --hyperlink'
   alias ll='eza -la --icons always'
   alias la='eza -la --icons always'
 else

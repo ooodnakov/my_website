@@ -187,7 +187,11 @@ test("same-origin relative terminal links open safely in fallback mode", async (
   await terminal.click();
   await page.keyboard.type("ls /quicklinks");
   await page.keyboard.press("Enter");
-  const linkedRow = page.locator(".xterm-rows > div").filter({ hasText: "cv.txt" }).last();
+  await expect(page.locator(".xterm-screen")).toContainText("vcard.txt");
+  const linkedRow = page
+    .locator(".xterm-rows > div")
+    .filter({ hasText: "cv.txt", hasNotText: "open cv.txt" })
+    .last();
   await expect(linkedRow).toContainText("cv.txt");
   await page.evaluate(() => {
     (window as Window & { openedTerminalUrl?: string }).openedTerminalUrl = undefined;
@@ -218,7 +222,11 @@ for (const lang of ["en", "ru"]) {
       await page.locator(".xterm-helper-textarea").click();
       await page.keyboard.type("ls /quicklinks");
       await page.keyboard.press("Enter");
-      const linkedRow = page.locator(".xterm-rows > div").filter({ hasText: "cv.txt" }).last();
+      await expect(page.locator(".xterm-screen")).toContainText("vcard.txt");
+      const linkedRow = page
+        .locator(".xterm-rows > div")
+        .filter({ hasText: "cv.txt", hasNotText: "open cv.txt" })
+        .last();
       await expect(linkedRow).toContainText("cv.txt");
       await page.evaluate(() => {
         (window as Window & { openedTerminalLink?: string[] }).openedTerminalLink = undefined;

@@ -2,8 +2,10 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import Index from "./pages/Index.tsx";
 import NotFound from "./pages/NotFound.tsx";
 
+const routerBase = import.meta.env.BASE_URL.replace(/\/+$/, "") || "/";
+
 const App = () => (
-  <BrowserRouter basename={import.meta.env.BASE_URL}>
+  <BrowserRouter basename={routerBase}>
     <Routes>
       <Route path="/" element={<Index lang="en" />} />
       <Route path="/en" element={<Index lang="en" />} />
