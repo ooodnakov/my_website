@@ -1,6 +1,6 @@
-import { AnimatePresence, motion, useInView } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown } from "lucide-react";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import type { SkillEntry } from "@/content";
 
 interface SkillsSectionProps {
@@ -11,87 +11,92 @@ interface SkillsSectionProps {
 }
 
 const SkillsSection = ({ title, skills, expandLabel, collapseLabel }: SkillsSectionProps) => {
-  const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, margin: "-80px" });
   const [openIndex, setOpenIndex] = useState(0);
 
   return (
-    <section ref={ref} className="py-20 md:py-32 px-4 max-w-4xl mx-auto">
-      <motion.h2
-        initial={{ opacity: 0, y: 20 }}
-        animate={isInView ? { opacity: 1, y: 0 } : {}}
-        transition={{ duration: 0.8 }}
-        className="font-display text-4xl md:text-5xl font-light text-center mb-16 tracking-wide text-foreground"
-      >
-        {title}
-      </motion.h2>
+    <section className="mx-auto max-w-5xl px-6 pt-16 sm:px-8 sm:pt-20">
+      <div className="mb-6 flex items-baseline gap-4 border-b border-border pb-3">
+        <h2 className="font-display text-3xl font-medium tracking-[-0.02em] text-foreground">
+          {title}
+        </h2>
+        <span className="font-mono text-xs text-muted-foreground tabular-nums">
+          {skills.length}
+        </span>
+      </div>
 
-      <div className="space-y-5">
+      <div className="divide-y divide-border">
         {skills.map((skill, index) => {
           const open = openIndex === index;
           return (
-            <motion.button
-              key={skill.category}
-              type="button"
-              layout
-              initial={{ opacity: 0, y: 16 }}
-              animate={isInView ? { opacity: 1, y: 0 } : {}}
-              transition={{ duration: 0.6, delay: index * 0.08 }}
-              onClick={() => setOpenIndex(open ? -1 : index)}
-              className="w-full rounded-[28px] border border-border/70 bg-card/70 p-6 text-left shadow-[0_12px_40px_rgba(0,0,0,0.08)] transition-colors hover:border-primary/40"
-            >
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <h3 className="font-display text-2xl text-primary">{skill.category}</h3>
-                  <p className="mt-3 font-body text-base text-muted-foreground leading-relaxed">
-                    {skill.detail}
-                  </p>
+            <article key={skill.category} className="py-6 first:pt-2">
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-[190px_1fr] md:gap-8">
+                <h3 className="font-display text-xl font-medium text-foreground">
+                  {skill.category}
+                </h3>
+
+                <div className="min-w-0">
+                  <div className="flex items-start justify-between gap-4">
+                    <p className="max-w-[68ch] text-[15px] leading-7 text-muted-foreground">
+                      {skill.detail}
+                    </p>
+                    <button
+                      type="button"
+                      aria-expanded={open}
+                      onClick={() => setOpenIndex(open ? -1 : index)}
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded border border-border bg-card px-2.5 py-1 font-mono text-xs text-muted-foreground transition-colors hover:border-primary/60 hover:text-foreground"
+                    >
+                      <span>{open ? collapseLabel : expandLabel}</span>
+                      <ChevronDown
+                        className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                          open ? "rotate-180 text-primary" : ""
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  <AnimatePresence initial={false}>
+                    {open && (
+                      <motion.div
+                        key="skill-details"
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: "auto" }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                        className="overflow-hidden"
+                      >
+                        <div className="pt-4">
+                          {skill.items && (
+                            <ul className="max-w-[68ch] space-y-2 text-sm leading-6 text-foreground/90">
+                              {skill.items.map((item) => (
+                                <li key={item} className="flex gap-3">
+                                  <span
+                                    aria-hidden="true"
+                                    className="mt-2.5 h-1 w-1 shrink-0 rounded-full bg-primary"
+                                  />
+                                  <span>{item}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                          {skill.tools && (
+                            <div className="mt-4 flex flex-wrap gap-1.5">
+                              {skill.tools.map((tool) => (
+                                <span
+                                  key={tool}
+                                  className="rounded border border-border bg-card px-2 py-0.5 font-mono text-[11px] text-primary"
+                                >
+                                  {tool}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
-                <motion.div animate={{ rotate: open ? 180 : 0 }} transition={{ duration: 0.25 }}>
-                  <ChevronDown className="h-5 w-5 shrink-0 text-primary" />
-                </motion.div>
               </div>
-
-              <AnimatePresence initial={false}>
-                {open && (
-                  <motion.div
-                    key="skill-details"
-                    initial={{ opacity: 0, height: 0, marginTop: 0 }}
-                    animate={{ opacity: 1, height: "auto", marginTop: 20 }}
-                    exit={{ opacity: 0, height: 0, marginTop: 0 }}
-                    transition={{ duration: 0.28, ease: "easeOut" }}
-                    className="overflow-hidden"
-                  >
-                    {skill.items && (
-                      <ul className="space-y-3 text-sm leading-6 text-muted-foreground">
-                        {skill.items.map((item) => (
-                          <li key={item} className="flex gap-3">
-                            <span className="mt-2 h-1.5 w-1.5 rounded-full bg-primary shrink-0" />
-                            <span>{item}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                    {skill.tools && (
-                      <div className="mt-5 flex flex-wrap gap-2">
-                        {skill.tools.map((tool) => (
-                          <span
-                            key={tool}
-                            className="rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs uppercase tracking-[0.2em] text-primary"
-                          >
-                            {tool}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </motion.div>
-                )}
-              </AnimatePresence>
-
-              <div className="mt-5 text-xs uppercase tracking-[0.22em] text-primary/80">
-                {open ? collapseLabel : expandLabel}
-              </div>
-            </motion.button>
+            </article>
           );
         })}
       </div>

@@ -1,272 +1,278 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Счетчик нажатий в реальном времени</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.min.js"></script>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Live Counter | Aleksandr Odnakov</title>
+    <link rel="icon" href="/avatar.png" type="image/png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../subpage.css" />
     <style>
-        body {
-            font-family: Arial, sans-serif;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            min-height: 100vh;
-            margin: 0;
-            padding: 20px;
-            background-color: #f5f5f5;
+      .counter-bar {
+        margin-top: 2rem;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid var(--border-subtle);
+        font-family: var(--font-mono);
+        font-size: 0.8rem;
+        color: var(--fg-muted);
+      }
+      .counter-rows {
+        border-bottom: 1px solid var(--border-subtle);
+      }
+      .counter-row {
+        display: grid;
+        grid-template-columns: 110px minmax(0, 1fr) 90px auto;
+        gap: 1rem;
+        align-items: center;
+        padding: 1.15rem 0;
+        border-bottom: 1px solid var(--border-subtle);
+      }
+      .counter-row:last-child {
+        border-bottom: 0;
+      }
+      .person {
+        display: flex;
+        align-items: baseline;
+        gap: 0.55rem;
+      }
+      .person strong {
+        font-family: var(--font-display);
+        font-size: 1.55rem;
+        font-weight: 500;
+      }
+      .keycap {
+        font-family: var(--font-mono);
+        font-size: 0.7rem;
+        color: var(--fg-dim);
+        border: 1px solid var(--border-subtle);
+        border-radius: 4px;
+        padding: 0.05rem 0.35rem;
+      }
+      .meter {
+        height: 10px;
+        border-radius: 3px;
+        background: var(--surface);
+        border: 1px solid var(--border-subtle);
+        overflow: hidden;
+      }
+      .meter__fill {
+        height: 100%;
+        width: 0%;
+        transition: width 180ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      .count-val {
+        text-align: right;
+        font-family: var(--font-mono);
+        font-size: 1.45rem;
+        font-weight: 500;
+      }
+      .step-btns {
+        display: flex;
+        gap: 0.45rem;
+      }
+      .step-btns .btn {
+        min-width: 44px;
+        padding: 0.55rem 0.8rem;
+      }
+      @media (max-width: 680px) {
+        .counter-row {
+          grid-template-columns: minmax(0, 1fr) auto;
         }
-        h1 {
-            text-align: center;
-            margin-bottom: 30px;
+        .meter {
+          grid-column: span 2;
         }
-        .button-container {
-            display: flex;
-            flex-direction: column;
-            gap: 20px;
-            width: 100%;
-            max-width: 350px;
+        .count-val {
+          text-align: left;
         }
-        .btn-group {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-        .btn {
-            background-color: #ff3333;
-            color: white;
-            border: none;
-            border-radius: 10px;
-            padding: 20px;
-            font-size: 24px;
-            cursor: pointer;
-            transition: background-color 0.3s;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-grow: 1;
-        }
-        .btn:hover {
-            background-color: #cc0000;
-        }
-        .counter {
-            background-color: white;
-            border-radius: 50%;
-            width: 40px;
-            height: 40px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: bold;
-            color: #333;
-        }
-        .minus-btn {
-            background-color: #888;
-            color: white;
-            border: none;
-            border-radius: 10px;
-            padding: 10px;
-            font-size: 20px;
-            cursor: pointer;
-            width: 50px;
-            height: 50px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .minus-btn:hover {
-            background-color: #666;
-        }
-        .online-count {
-            margin-top: 20px;
-            font-size: 16px;
-            color: #666;
-        }
-        /* Анимация при изменении счетчика */
-        @keyframes pulse {
-            0% { transform: scale(1); }
-            50% { transform: scale(1.2); }
-            100% { transform: scale(1); }
-        }
-        .pulse {
-            animation: pulse 0.3s;
-        }
+      }
     </style>
-</head>
-<body>
-    <h1>Счетчик нажатий в реальном времени</h1>
-    <div class="button-container">
-        <div class="btn-group">
-            <button class="btn" data-name="lenya">
-                Леня
-                <span id="lenya-counter" class="counter">0</span>
-            </button>
-            <button class="minus-btn" data-name="lenya">-</button>
-        </div>
-        
-        <div class="btn-group">
-            <button class="btn" data-name="sasha">
-                Саша
-                <span id="sasha-counter" class="counter">0</span>
-            </button>
-            <button class="minus-btn" data-name="sasha">-</button>
-        </div>
-        
-        <div class="btn-group">
-            <button class="btn" data-name="lyuba">
-                Люба
-                <span id="lyuba-counter" class="counter">0</span>
-            </button>
-            <button class="minus-btn" data-name="lyuba">-</button>
-        </div>
-    </div>
-    
-    <div class="online-count">Онлайн: <span id="online-counter">1</span></div>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="wrap topbar__inner">
+        <nav aria-label="Breadcrumb" class="crumbs">
+          <a href="/">dnakov.ooo</a>
+          <span class="sep">/</span>
+          <a href="/legacy/">legacy</a>
+          <span class="sep">/</span>
+          <span class="current">counter</span>
+        </nav>
+        <nav aria-label="Archive subpages" class="nav-links">
+          <a href="/legacy/archive/events/">events</a>
+          <a href="/legacy/archive/gallery/">gallery</a>
+          <a href="/legacy/archive/counter/" aria-current="page">counter</a>
+          <a href="/legacy/archive/video/">video</a>
+          <a href="/legacy/archive/link/">slides</a>
+          <a href="/legacy/archive/files/">files</a>
+        </nav>
+      </div>
+    </header>
 
-    <audio id="increment-sound" preload="auto">
-        <source src="data:audio/mpeg;base64,//uQxAAAAAAAAAAAAAAAAAAAAAAAWGluZwAAAA8AAAAFAAAGhgCFhYWFhYWFhYWFhYWFhYWFhYWFra2tra2tra2tra2tra2tra2traOjo6Ojo6Ojo6Ojo6Ojo6Ojo6P///////////////////8AAAA8TEFNRTMuOTlyAc0AAAAAAAAAABSAJAJAQgAAgAAAA+aivWKPAAAAAAAAAAAAAAAAAAAA//sQxAADwAABpAAAACAAADSAAAAEJshmwEP2AQV2NyIcThQJGHBDOAwYAODpAQ4IACAIB4/4PBAMBg/+DwQDCB/oCAYDA/4fB/+DwQAB//BAMBAMf//Bwfgg//4IAgIfgQBCfY4FQQOBgQAEP/7EsQJg8AAAaQAAAAgAAA0gAAABBDA41QExS4cJFGbMHCZQkJiQw8JkZkhAw8NsxgjGJCIEpnAuYoLhaQqXGOxZv5jIGIQoLAgCHygSAwy4YLFwxlMRgwSMRlYA2pZRcUigUYMCCzBQJFxQ//sSxCsDwAABpAAAACAAADSAAAAEBAw4JkxjbHGZJTTNRVDWQSETBBgwSBTFvHjBgAMoOmCQIYaE5j8Ol6RIpjx8GCAoSAKYOBi4w4EAAYA6YJA4aQCkRA8wwFT6KZgSCmJASYGAYAA=">
-    </audio>
-    <audio id="decrement-sound" preload="auto">
-        <source src="data:audio/mpeg;base64,//uQxAAAAAAAAAAAAAAAAAAAAAAAWGluZwAAAA8AAAAFAAAGhgCFhYWFhYWFhYWFhYWFhYWFhYWFra2tra2tra2tra2tra2tra2traOjo6Ojo6Ojo6Ojo6Ojo6Ojo6P///////////////////8AAAA8TEFNRTMuOTlyAc0AAAAAAAAAABSAJAJAQgAAgAAAA+aivWKPAAAAAAAAAAAAAAAAAAAA//sQxAADwAABpAAAACAAADSAAAAEG/4IBhA/xwfB+D4P///ggGAgGP//wfggAH//BAIEAQP//wfBAEBD//BAMBAMf//BwQAB//BNjYpgQKggcDAgYCAcJhCQbGEISowWDDEYbMLjFo4tMEEwwGGTy4Y//sSxAqDwAABpAAAACAAADSAAAAEMwRAwUBhxlDEQdMEgcw0GQdGJAUYWBRhYLGCAIYHAJigBGEAGJAPMGAAuYJg0CgeKgKMHAEwQATAwKDoJCoEzDACBQOMKAswMATAwBMCgExlHzMEP//sQxBuDwAABpAAAACAAADSAAAAEMFgMwYATAgEJgEMBAMJAADAQEAxpXDJQ4Mg3MhUoxWPhQBhgCBgKBQEAQMAQMBAMAgDJg8AGAgCYDApgoLmBQCYVFImKpj4hCgUAgEOoEOw=">
-    </audio>
+    <main class="wrap">
+      <section class="page-head">
+        <h1>Счетчик нажатий</h1>
+        <p>
+          Rebuilt without external Socket.IO scripts — persists locally and syncs in real time across open browser tabs via <code>BroadcastChannel</code>. Press <code>1</code>, <code>2</code>, or <code>3</code> to increment.
+        </p>
+      </section>
+
+      <div class="counter-bar">
+        <span>Total: <strong id="total-count" class="tabular">0</strong> · Tab sync active</span>
+        <div style="display:flex;gap:0.5rem;">
+          <button type="button" id="sound-toggle" class="btn btn--subtle">Sound: on</button>
+          <button type="button" id="reset-btn" class="btn btn--subtle">Reset</button>
+        </div>
+      </div>
+
+      <section class="counter-rows" id="counter-rows" aria-label="Counters"></section>
+    </main>
+
+    <footer class="foot">
+      <div class="wrap foot__inner">
+        <span>/legacy/archive/counter/</span>
+        <span><a href="/legacy/">← Back to legacy index</a></span>
+      </div>
+    </footer>
 
     <script>
-        // Эмуляция серверной части с Socket.IO прямо в браузере
-        // В реальном приложении вам понадобится сервер Node.js с Socket.IO
-        
-        // Создаем простую эмуляцию Socket.IO для демонстрации
-        class SocketEmulator {
-            constructor() {
-                this.subscribers = [];
-                this.counters = {
-                    lenya: 0,
-                    sasha: 0,
-                    lyuba: 0
-                };
-                this.onlineUsers = 1;
-            }
-            
-            on(event, callback) {
-                this.subscribers.push({ event, callback });
-            }
-            
-            emit(event, data) {
-                // Имитируем небольшую сетевую задержку
-                setTimeout(() => {
-                    if (event === 'increment') {
-                        this.counters[data.name]++;
-                        this.broadcast('updateCounter', { 
-                            name: data.name, 
-                            value: this.counters[data.name] 
-                        });
-                    } else if (event === 'decrement') {
-                        if (this.counters[data.name] > 0) {
-                            this.counters[data.name]--;
-                            this.broadcast('updateCounter', { 
-                                name: data.name, 
-                                value: this.counters[data.name] 
-                            });
-                        }
-                    } else if (event === 'userConnected') {
-                        this.onlineUsers++;
-                        this.broadcast('updateOnlineUsers', { count: this.onlineUsers });
-                    }
-                }, 50);
-            }
-            
-            broadcast(event, data) {
-                this.subscribers.forEach(subscriber => {
-                    if (subscriber.event === event) {
-                        subscriber.callback(data);
-                    }
-                });
-            }
+      const STORAGE_KEY = "dnakov.counter.v2";
+      const PEOPLE = [
+        { id: "lenya", label: "Леня", key: "1", color: "#fe8019" },
+        { id: "sasha", label: "Саша", key: "2", color: "#b8bb26" },
+        { id: "lyuba", label: "Люба", key: "3", color: "#83a598" },
+      ];
+
+      let soundEnabled = true;
+      let audioCtx = null;
+
+      function readState() {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+          return {
+            lenya: Math.max(0, Number(parsed.lenya) || 0),
+            sasha: Math.max(0, Number(parsed.sasha) || 0),
+            lyuba: Math.max(0, Number(parsed.lyuba) || 0),
+          };
+        } catch {
+          return { lenya: 0, sasha: 0, lyuba: 0 };
         }
-        
-        // Инициализация эмулятора Socket.IO
-        const socket = new SocketEmulator();
-        
-        // Инициализация звуков
-        const incrementSound = document.getElementById('increment-sound');
-        const decrementSound = document.getElementById('decrement-sound');
-        
-        // Обработчики событий для кнопок
-        document.querySelectorAll('.btn').forEach(button => {
-            button.addEventListener('click', () => {
-                const name = button.getAttribute('data-name');
-                socket.emit('increment', { name });
-            });
-        });
-        
-        document.querySelectorAll('.minus-btn').forEach(button => {
-            button.addEventListener('click', () => {
-                const name = button.getAttribute('data-name');
-                socket.emit('decrement', { name });
-            });
-        });
-        
-        // Обновление счетчиков при получении данных
-        socket.on('updateCounter', data => {
-            const counterElement = document.getElementById(`${data.name}-counter`);
-            counterElement.textContent = data.value;
-            
-            // Добавляем эффект пульсации при обновлении
-            counterElement.classList.add('pulse');
-            setTimeout(() => {
-                counterElement.classList.remove('pulse');
-            }, 300);
-            
-            // Проигрываем звук
-            if (data.value > parseInt(counterElement.textContent)) {
-                incrementSound.currentTime = 0;
-                incrementSound.play();
-            } else {
-                decrementSound.currentTime = 0;
-                decrementSound.play();
+      }
+
+      let state = readState();
+      const channel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("dnakov-counter") : null;
+
+      function playTone(freq) {
+        if (!soundEnabled) return;
+        try {
+          audioCtx ??= new (window.AudioContext || window.webkitAudioContext)();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "triangle";
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.09);
+        } catch {}
+      }
+
+      function persist(broadcast = true) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch {}
+        if (broadcast && channel) channel.postMessage(state);
+      }
+
+      function render() {
+        const total = PEOPLE.reduce((sum, p) => sum + state[p.id], 0);
+        const maxVal = Math.max(1, ...PEOPLE.map((p) => state[p.id]));
+        document.getElementById("total-count").textContent = String(total);
+
+        const rows = document.getElementById("counter-rows");
+        rows.innerHTML = PEOPLE.map((p) => {
+          const val = state[p.id];
+          const pct = total === 0 ? 0 : Math.round((val / maxVal) * 100);
+          return `
+            <div class="counter-row">
+              <div class="person">
+                <strong>${p.label}</strong>
+                <span class="keycap">${p.key}</span>
+              </div>
+              <div class="meter" aria-hidden="true">
+                <div class="meter__fill" style="width:${pct}%;background:${p.color};"></div>
+              </div>
+              <div class="count-val tabular" id="${p.id}-counter">${val}</div>
+              <div class="step-btns">
+                <button type="button" class="btn btn--subtle" data-op="dec" data-id="${p.id}" aria-label="Decrease ${p.label}">−</button>
+                <button type="button" class="btn btn--primary" data-op="inc" data-id="${p.id}" aria-label="Increase ${p.label}">+1</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        rows.querySelectorAll("button[data-op]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = btn.dataset.id;
+            const op = btn.dataset.op;
+            if (op === "inc") {
+              state[id] += 1;
+              playTone(540);
+            } else if (state[id] > 0) {
+              state[id] -= 1;
+              playTone(320);
             }
+            persist();
+            render();
+          });
         });
-        
-        socket.on('updateOnlineUsers', data => {
-            document.getElementById('online-counter').textContent = data.count;
-        });
-        
-        // Имитация подключения пользователя
-        function simulateUserConnection() {
-            if (Math.random() > 0.5) {
-                socket.emit('userConnected');
-                
-                // Имитация случайных кликов
-                setTimeout(() => {
-                    const names = ['lenya', 'sasha', 'lyuba'];
-                    const randomName = names[Math.floor(Math.random() * names.length)];
-                    const isIncrement = Math.random() > 0.3;
-                    
-                    if (isIncrement) {
-                        socket.emit('increment', { name: randomName });
-                    } else {
-                        socket.emit('decrement', { name: randomName });
-                    }
-                }, Math.random() * 3000 + 1000);
-            }
-            
-            // Периодически вызываем эту функцию
-            setTimeout(simulateUserConnection, Math.random() * 5000 + 2000);
-        }
-        
-        // Запускаем имитацию других пользователей
-        setTimeout(simulateUserConnection, 3000);
-        
-        // Для проверки работы звуков при загрузке страницы
-        document.addEventListener('click', function initAudio() {
-            incrementSound.volume = 0.3;
-            decrementSound.volume = 0.3;
-            incrementSound.play().then(() => {
-                incrementSound.pause();
-                incrementSound.currentTime = 0;
-            }).catch(e => console.log("Звук не может воспроизвестись автоматически. Это нормально."));
-            document.removeEventListener('click', initAudio);
-        });
+      }
+
+      if (channel) {
+        channel.onmessage = (event) => {
+          if (event.data && typeof event.data === "object") {
+            state = {
+              lenya: Math.max(0, Number(event.data.lenya) || 0),
+              sasha: Math.max(0, Number(event.data.sasha) || 0),
+              lyuba: Math.max(0, Number(event.data.lyuba) || 0),
+            };
+            render();
+          }
+        };
+      }
+
+      document.getElementById("sound-toggle").addEventListener("click", (e) => {
+        soundEnabled = !soundEnabled;
+        e.currentTarget.textContent = `Sound: ${soundEnabled ? "on" : "off"}`;
+      });
+
+      document.getElementById("reset-btn").addEventListener("click", () => {
+        state = { lenya: 0, sasha: 0, lyuba: 0 };
+        persist();
+        render();
+      });
+
+      window.addEventListener("keydown", (event) => {
+        const match = PEOPLE.find((p) => p.key === event.key);
+        if (!match) return;
+        state[match.id] += 1;
+        playTone(540);
+        persist();
+        render();
+      });
+
+      render();
     </script>
-</body>
+  </body>
 </html>

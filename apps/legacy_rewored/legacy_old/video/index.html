@@ -1,13 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Self Presentation Video | Aleksandr Odnakov</title>
+    <link rel="icon" href="/avatar.png" type="image/png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../subpage.css" />
+    <style>
+      .theater {
+        margin-top: 2rem;
+        border: 1px solid var(--border-subtle);
+        border-radius: 10px;
+        overflow: hidden;
+        background: #141617;
+      }
+      .theater__frame {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+      }
+      .theater__frame iframe {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+      }
+      .theater__bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: 1rem 1.25rem;
+        border-top: 1px solid var(--border-subtle);
+        background: var(--surface);
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="wrap topbar__inner">
+        <nav aria-label="Breadcrumb" class="crumbs">
+          <a href="/">dnakov.ooo</a>
+          <span class="sep">/</span>
+          <a href="/legacy/">legacy</a>
+          <span class="sep">/</span>
+          <span class="current">video</span>
+        </nav>
+        <nav aria-label="Archive subpages" class="nav-links">
+          <a href="/legacy/archive/events/">events</a>
+          <a href="/legacy/archive/gallery/">gallery</a>
+          <a href="/legacy/archive/counter/">counter</a>
+          <a href="/legacy/archive/video/" aria-current="page">video</a>
+          <a href="/legacy/archive/link/">slides</a>
+          <a href="/legacy/archive/files/">files</a>
+        </nav>
+      </div>
+    </header>
 
-<!DOCTYPE html>
-  <html>
-    <head>
-  		<title>Self Presentation</title>
-  			<meta charset="UTF-8" />
-  			<meta http-equiv="refresh" content="0; URL=https://www.youtube.com/watch?v=JP_z0zKKl5k"/>
-			<link rel="icon" href="https://dnakov.ooo/projects/files/favicon.png" type="image/x-icon">
-  	</head>
-  	<body>
-  		<p>Link to a <a href="https://www.youtube.com/watch?v=JP_z0zKKl5k">video</a>.</p>
-  	</body>
-  </html>
+    <main class="wrap">
+      <section class="page-head">
+        <h1>Self Presentation</h1>
+        <p>
+          Archived self-presentation video previously served as an instant meta-refresh redirect — now embedded directly with a privacy-enhanced player.
+        </p>
+      </section>
+
+      <section class="theater">
+        <div class="theater__frame">
+          <iframe
+            src="https://www.youtube-nocookie.com/embed/JP_z0zKKl5k"
+            title="Self Presentation Video"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowfullscreen
+          ></iframe>
+        </div>
+        <div class="theater__bar">
+          <span class="mono muted" style="font-size:0.78rem;">youtube.com/watch?v=JP_z0zKKl5k</span>
+          <a
+            class="btn btn--primary"
+            href="https://www.youtube.com/watch?v=JP_z0zKKl5k"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Watch on YouTube ↗
+          </a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="wrap foot__inner">
+        <span>/legacy/archive/video/</span>
+        <span><a href="/legacy/">← Back to legacy index</a></span>
+      </div>
+    </footer>
+  </body>
+</html>

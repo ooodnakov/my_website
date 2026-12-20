@@ -62,14 +62,36 @@ const COMPRESSIBLE_EXTS = new Set([
 ]);
 
 const LEGACY_REDIRECTS = new Map<string, string>([
+  ["/archive", "/legacy/"],
+  ["/archive/", "/legacy/"],
+  ["/projects", "/legacy/archive/projects/"],
+  ["/projects/", "/legacy/archive/projects/"],
+  ["/events", "/legacy/archive/events/"],
+  ["/events/", "/legacy/archive/events/"],
+  ["/gallery", "/legacy/archive/gallery/"],
+  ["/gallery/", "/legacy/archive/gallery/"],
+  ["/counter", "/legacy/archive/counter/"],
+  ["/counter/", "/legacy/archive/counter/"],
+  ["/video", "/legacy/archive/video/"],
+  ["/video/", "/legacy/archive/video/"],
+  ["/link", "/legacy/archive/link/"],
+  ["/link/", "/legacy/archive/link/"],
+  ["/files", "/legacy/archive/files/"],
+  ["/files/", "/legacy/archive/files/"],
   ["/legacy/projects", "/legacy/archive/projects/"],
   ["/legacy/projects/", "/legacy/archive/projects/"],
   ["/legacy/events", "/legacy/archive/events/"],
   ["/legacy/events/", "/legacy/archive/events/"],
   ["/legacy/gallery", "/legacy/archive/gallery/"],
   ["/legacy/gallery/", "/legacy/archive/gallery/"],
+  ["/legacy/counter", "/legacy/archive/counter/"],
+  ["/legacy/counter/", "/legacy/archive/counter/"],
   ["/legacy/video", "/legacy/archive/video/"],
   ["/legacy/video/", "/legacy/archive/video/"],
+  ["/legacy/link", "/legacy/archive/link/"],
+  ["/legacy/link/", "/legacy/archive/link/"],
+  ["/legacy/files", "/legacy/archive/files/"],
+  ["/legacy/files/", "/legacy/archive/files/"],
 ]);
 
 const LEGACY_FILE_ROUTES: Record<

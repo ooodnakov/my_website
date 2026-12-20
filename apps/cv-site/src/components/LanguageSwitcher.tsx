@@ -7,19 +7,27 @@ interface LanguageSwitcherProps {
 
 const LanguageSwitcher = ({ lang }: LanguageSwitcherProps) => {
   return (
-    <div className="fixed top-6 left-6 z-50 flex items-center gap-2 rounded-full border border-border bg-secondary/80 px-2 py-2 backdrop-blur-sm">
+    <div
+      role="group"
+      aria-label="Language"
+      className="inline-flex items-center rounded border border-border bg-card p-0.5 font-mono text-xs"
+    >
       <Link
         to="/en"
-        className={`rounded-full px-3 py-1 text-xs font-semibold tracking-[0.2em] transition-colors ${
-          lang === "en" ? "bg-primary text-primary-foreground" : "text-foreground/70 hover:text-primary"
+        className={`rounded-sm px-2.5 py-1 font-medium transition-colors ${
+          lang === "en"
+            ? "bg-primary text-primary-foreground"
+            : "text-muted-foreground hover:text-foreground"
         }`}
       >
         EN
       </Link>
       <Link
         to="/ru"
-        className={`rounded-full px-3 py-1 text-xs font-semibold tracking-[0.2em] transition-colors ${
-          lang === "ru" ? "bg-primary text-primary-foreground" : "text-foreground/70 hover:text-primary"
+        className={`rounded-sm px-2.5 py-1 font-medium transition-colors ${
+          lang === "ru"
+            ? "bg-primary text-primary-foreground"
+            : "text-muted-foreground hover:text-foreground"
         }`}
       >
         RU

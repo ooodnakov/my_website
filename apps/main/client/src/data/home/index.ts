@@ -147,7 +147,10 @@ export const homeContent: Record<Language, PageContent> = {
             { name: "archive/projects/", url: "/legacy/archive/projects/" },
             { name: "archive/events/", url: "/legacy/archive/events/" },
             { name: "archive/gallery/", url: "/legacy/archive/gallery/" },
+            { name: "archive/counter/", url: "/legacy/archive/counter/" },
             { name: "archive/video/", url: "/legacy/archive/video/" },
+            { name: "archive/link/", url: "/legacy/archive/link/" },
+            { name: "archive/files/", url: "/legacy/archive/files/" },
           ]
         }
       }
@@ -226,7 +229,10 @@ export const homeContent: Record<Language, PageContent> = {
             { name: "archive/projects/", url: "/legacy/archive/projects/" },
             { name: "archive/events/", url: "/legacy/archive/events/" },
             { name: "archive/gallery/", url: "/legacy/archive/gallery/" },
+            { name: "archive/counter/", url: "/legacy/archive/counter/" },
             { name: "archive/video/", url: "/legacy/archive/video/" },
+            { name: "archive/link/", url: "/legacy/archive/link/" },
+            { name: "archive/files/", url: "/legacy/archive/files/" },
           ]
         }
       }

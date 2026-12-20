@@ -8,8 +8,10 @@ interface ThemeToggleProps {
 const ThemeToggle = ({ ariaLabel }: ThemeToggleProps) => {
   const [dark, setDark] = useState(() => {
     if (typeof window !== "undefined") {
-      return localStorage.getItem("theme") === "dark" ||
-        (!localStorage.getItem("theme") && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      const saved = localStorage.getItem("theme");
+      if (saved === "light") return false;
+      if (saved === "dark") return true;
+      return true;
     }
     return true;
   });
@@ -21,11 +23,12 @@ const ThemeToggle = ({ ariaLabel }: ThemeToggleProps) => {
 
   return (
     <button
-      onClick={() => setDark(!dark)}
-      className="fixed top-6 right-6 z-50 p-2.5 rounded-full bg-secondary/80 backdrop-blur-sm border border-border text-foreground hover:text-primary transition-colors"
+      type="button"
+      onClick={() => setDark((value) => !value)}
+      className="inline-flex h-8 w-8 items-center justify-center rounded border border-border bg-card text-muted-foreground transition-colors hover:border-primary/60 hover:text-foreground"
       aria-label={ariaLabel}
     >
-      {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+      {dark ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
     </button>
   );
 };

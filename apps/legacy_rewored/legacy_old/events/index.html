@@ -1,266 +1,370 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>События</title>
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <link rel="stylesheet" href="https://dnakov.ooo/style.css">
-    <link rel="stylesheet" href="https://dnakov.ooo/pink_style.css">    
-    <link rel="canonical" href="https://events.dnakov.ooo"/>
-</head>
-<style>
-    .container {
-    width: 100%;
-    height: 100%;
-    padding-right: 15px;
-    padding-left: 15px;
-    margin-right: auto;
-    margin-left: auto;
-    }
-
-    .links-container {
-    display: flex;
-    flex-direction: column;
-    jusify-content: center;
-    align-items: center;
-    }
-
-    .links-container a {
-    width: 80%;
-    }
-    .gc {
-    width: 20% !important;
-    text-align: center;
-    display: inline-block;
-    }
-    .imglogo {
-    vertical-align: middle;
-    }
-    .w3-theme-l1:hover {
-    background-color: #59e587 !important;
-    }
-
-    .margin-top-2 {
-    margin-top: 32px;
-    }
-
-    .bottom {
-    width: 100%;
-    text-align: center;
-    width: auto;
-    font-weight: bolder;
-    }
-
-    .bottom span {
-    color: #63ff97;
-    }
-
-    .bottom svg {
-    stroke: #63ff97;
-    fill: #63ff97 ;
-    }
-
-    @media (min-width: 768px) {
-    .link {
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Events Archive | Aleksandr Odnakov</title>
+    <link rel="icon" href="/avatar.png" type="image/png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../subpage.css" />
+    <style>
+      .toolbar {
+        margin-top: 1.75rem;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+      }
+      .tabs {
+        display: inline-flex;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--surface);
+        padding: 2px;
+        font-family: var(--font-mono);
+        font-size: 0.76rem;
+      }
+      .tabs button {
+        border: 0;
+        background: transparent;
+        color: var(--fg-muted);
+        padding: 0.4rem 0.8rem;
+        border-radius: 4px;
+        font: inherit;
+        cursor: pointer;
+      }
+      .tabs button[aria-pressed="true"] {
+        background: var(--accent);
+        color: var(--accent-ink);
+        font-weight: 500;
+      }
+      .event-list {
+        margin-top: 1.5rem;
+        border-top: 1px solid var(--border-subtle);
+      }
+      .event-row {
+        display: grid;
+        grid-template-columns: 190px minmax(0, 1fr) auto;
+        gap: 1rem;
+        align-items: center;
+        padding: 1.1rem 0;
+        border-bottom: 1px solid var(--border-subtle);
+      }
+      .event-date {
+        font-family: var(--font-mono);
+        font-size: 0.78rem;
+        color: var(--teal);
+      }
+      .event-title {
+        font-weight: 500;
+        font-size: 1.02rem;
+      }
+      .event-meta {
+        margin-top: 0.2rem;
+        font-family: var(--font-mono);
+        font-size: 0.75rem;
+        color: var(--fg-muted);
+      }
+      .event-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+      .empty-state {
+        padding: 2.5rem 1.5rem;
+        border-bottom: 1px solid var(--border-subtle);
+        color: var(--fg-muted);
+      }
+      .empty-state strong {
+        display: block;
+        color: var(--fg);
+        font-weight: 500;
+        margin-bottom: 0.35rem;
+      }
+      .composer {
+        margin-top: 2.5rem;
+        padding: 1.5rem;
+        border: 1px solid var(--border-subtle);
+        border-radius: 8px;
+        background: var(--surface);
+      }
+      .composer h2 {
+        margin: 0 0 0.35rem;
+        font-family: var(--font-display);
+        font-size: 1.45rem;
+        font-weight: 500;
+      }
+      .composer p {
+        margin: 0 0 1.25rem;
+        font-size: 0.88rem;
+        color: var(--fg-muted);
+      }
+      .form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.9rem;
+      }
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+      }
+      .field label {
+        font-family: var(--font-mono);
+        font-size: 0.74rem;
+        color: var(--fg-muted);
+      }
+      .field input {
         width: 100%;
-    }
-    }
-    @media (min-width: 576px) {
-    .container {
-        max-width: 540px;
-    }
-    }
-</style>
+        padding: 0.58rem 0.75rem;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: var(--bg);
+        color: var(--fg);
+        font-family: var(--font-body);
+        font-size: 0.9rem;
+      }
+      .form-actions {
+        margin-top: 1rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+      }
+      @media (max-width: 720px) {
+        .event-row,
+        .form-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="wrap topbar__inner">
+        <nav aria-label="Breadcrumb" class="crumbs">
+          <a href="/">dnakov.ooo</a>
+          <span class="sep">/</span>
+          <a href="/legacy/">legacy</a>
+          <span class="sep">/</span>
+          <span class="current">events</span>
+        </nav>
+        <nav aria-label="Archive subpages" class="nav-links">
+          <a href="/legacy/archive/events/" aria-current="page">events</a>
+          <a href="/legacy/archive/gallery/">gallery</a>
+          <a href="/legacy/archive/counter/">counter</a>
+          <a href="/legacy/archive/video/">video</a>
+          <a href="/legacy/archive/link/">slides</a>
+          <a href="/legacy/archive/files/">files</a>
+        </nav>
+      </div>
+    </header>
 
-<body>
-    <div class="bg"></div>
-    <div class="container">
-    
-    <h1 class="margin-top-2" style="text-align: center">Список будущих событий</h1>
+    <main class="wrap">
+      <section class="page-head">
+        <h1>Events Archive</h1>
+        <p>
+          Read-only static snapshot of the old events board (<code>events.json</code>), rebuilt without PHP or jQuery. You can also draft local browser events and export them straight to Google Calendar.
+        </p>
+      </section>
 
-    <div class="links-container" id="topSectionFuture">
-    </div>
+      <div class="toolbar">
+        <div class="tabs" role="group" aria-label="Filter events">
+          <button type="button" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" data-filter="upcoming" aria-pressed="false">Upcoming</button>
+          <button type="button" data-filter="past" aria-pressed="false">Past</button>
+        </div>
+        <a class="btn btn--subtle" href="./events.json" target="_blank" rel="noopener">Inspect events.json ↗</a>
+      </div>
 
-    <h4 class="margin-top-2" style="text-align: center">Список прошлых событий</h1>
+      <section id="event-list" class="event-list" aria-live="polite"></section>
 
-    <div class="links-container" id="topSectionPast">
-    </div>
-
-    
-    <div style="text-align: center">
-        <h1>Только для Сани</h1>
-    <input type="password" id="password" placeholder="Пароль">
-    </div>
-    
-    <div id="hiddenSubsection" style="display:none;text-align: center">
-        <form id="subsectionForm">
-            <label for="text">Название:</label>
-            <input type="text" id="text" required><br>
-            <label for="dateTime">Время:</label>
-            <input type="datetime-local" id="dateTime" required><br>
-            <label for="duration">Длительность:</label>
-            <input list="duration_list" id="duration" placeholder="например: 2 часа" required><br>
-            <label for="chatLink">Ссылка:</label>
-            <input type="url" id="chatLink" placeholder="https://t.me/..." required><br>
-            <button type="submit">Добавить</button>
+      <section class="composer" aria-labelledby="draft-heading">
+        <h2 id="draft-heading">Local event scratchpad</h2>
+        <p>Saved only in your browser's <code>localStorage</code> so you can generate Google Calendar invite links offline.</p>
+        <form id="draft-form">
+          <div class="form-grid">
+            <div class="field">
+              <label for="ev-title">Title</label>
+              <input id="ev-title" type="text" placeholder="Coffee / Meetup" required />
+            </div>
+            <div class="field">
+              <label for="ev-time">Date & time</label>
+              <input id="ev-time" type="datetime-local" required />
+            </div>
+            <div class="field">
+              <label for="ev-duration">Duration (hours)</label>
+              <input id="ev-duration" type="number" min="1" max="24" value="2" required />
+            </div>
+            <div class="field">
+              <label for="ev-link">Chat or location URL (optional)</label>
+              <input id="ev-link" type="url" placeholder="https://t.me/..." />
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn--primary">Add local event</button>
+            <button type="button" id="clear-local" class="btn btn--subtle">Clear local drafts</button>
+          </div>
         </form>
-        <br>
-        <form id="subsectionFormDelete">
-            <label for="number">Индекс:</label>
-            <input type="number" id="indexV" required><br>
-            <button type="submit">Удалить</button>
-        </form>
-    </div>
-    <datalist id="duration_list">
-        <option value="1 час">
-        <option value="2 часа">
-        <option value="3 часа">
-        <option value="4 часа">
-        <option value="5 часов">
-    </datalist>
-</div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="wrap foot__inner">
+        <span>/legacy/archive/events/</span>
+        <span><a href="/legacy/">← Back to legacy index</a></span>
+      </div>
+    </footer>
 
     <script>
-        // Check password, load events, and save event functions
-        async function serverRequest(enteredPassword, action, text = null, dateTime = null, duration = null, chatLink = null, indexV = null) {
-            console.log(indexV)
-            const response = await fetch('check_password.php', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: `password=${encodeURIComponent(enteredPassword)}&action=${action}&text=${text}&dateTime=${dateTime}&duration=${duration}&chatLink=${chatLink}&indexV=${indexV}`,
-            });
-            const result = await response.text();
-            return result;
+      const STORAGE_KEY = "dnakov.events.local.v1";
+      let archiveEvents = [];
+      let filter = "all";
+
+      function readLocalEvents() {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+          return Array.isArray(parsed) ? parsed : [];
+        } catch {
+          return [];
         }
-        
-        // Format date & time
-        function formatDate(dateString) {
-            const date = new Date(dateString);
-            const options = {
-                year: "numeric",
-                month: "short",
-                day: "numeric",
-                hour: "2-digit",
-                minute: "2-digit",
-                weekday: 'short',
-            };
-            return date.toLocaleString(undefined, options);
+      }
+
+      function writeLocalEvents(items) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+        } catch {}
+      }
+
+      function formatGCalDate(date) {
+        return date.toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
+      }
+
+      function buildCalendarUrl(ev) {
+        const start = new Date(ev.dateTime);
+        if (Number.isNaN(start.getTime())) return "#";
+        const hours = Math.max(1, parseInt(String(ev.duration || "2"), 10) || 2);
+        const end = new Date(start.getTime() + hours * 3600_000);
+        const params = new URLSearchParams({
+          action: "TEMPLATE",
+          text: ev.text || "Event",
+          dates: `${formatGCalDate(start)}/${formatGCalDate(end)}`,
+        });
+        if (ev.chatLink) params.set("details", ev.chatLink);
+        return `https://calendar.google.com/calendar/render?${params.toString()}`;
+      }
+
+      function formatHumanDate(raw) {
+        const d = new Date(raw);
+        if (Number.isNaN(d.getTime())) return raw || "Unknown date";
+        return new Intl.DateTimeFormat(undefined, {
+          year: "numeric",
+          month: "short",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+        }).format(d);
+      }
+
+      function escapeHtml(text) {
+        return String(text ?? "")
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;");
+      }
+
+      function render() {
+        const listEl = document.getElementById("event-list");
+        const now = Date.now();
+        const combined = [
+          ...archiveEvents.map((e) => ({ ...e, source: "archive" })),
+          ...readLocalEvents().map((e) => ({ ...e, source: "local" })),
+        ].sort((a, b) => new Date(b.dateTime).getTime() - new Date(a.dateTime).getTime());
+
+        const visible = combined.filter((ev) => {
+          const ts = new Date(ev.dateTime).getTime();
+          if (filter === "upcoming") return ts >= now;
+          if (filter === "past") return ts < now;
+          return true;
+        });
+
+        if (visible.length === 0) {
+          listEl.innerHTML = `
+            <div class="empty-state">
+              <strong>No events in this view</strong>
+              <span>The archived <code>events.json</code> snapshot currently contains ${archiveEvents.length} entries. Use the scratchpad below to create a local event with Google Calendar export.</span>
+            </div>
+          `;
+          return;
         }
-        
-        // Make Google Calendar link
-        function createGoogleCalendarEventLink(eventName, dateTimeLocale, duration, description) {
-            const eventStartTime = new Date(dateTimeLocale);
-            const durationHours = parseInt(duration.substring(0,1))
-            const eventEndTime = new Date(eventStartTime.getTime() + durationHours * 60 * 60000);
-            const encode = encodeURIComponent;
-            const formatDate = (date) => {
-            return date.toISOString().replace(/-|:|\.\d+/g, '');
-            };
-        
-            const calendarUrl = 'https://www.google.com/calendar/render?action=TEMPLATE';
-            const startParam = `&dates=${formatDate(eventStartTime)}`;
-            const endParam = `/${formatDate(eventEndTime)}`;
-            const textParam = `&text=${encode(eventName)}`;
-            const descriptionParam = description ? `&details=${encode(description)}` : '';
-        
-            const eventLink = `${calendarUrl}${startParam}${endParam}${textParam}${descriptionParam}`;
-            return eventLink;
-        };
-        
-        // Add an event to the top section
-        function addEventToTopSection(text, dateTime, duration, chatLink,future) {
-            const formattedDateTime = formatDate(dateTime);
-            const newEntry = document.createElement('div');
-            const googleCalendarLink = createGoogleCalendarEventLink(text,dateTime,duration,chatLink);
-            newEntry.innerHTML = 
-            `<a href="${chatLink}" target="_blank" class="w3-button w3-round-medium w3-theme-l1 w3-border link">${text} - ${duration}
-            <br>
-            ${formattedDateTime} </a>
-            <a style="padding-top:18px" class="gc w3-button w3-round-medium w3-theme-l1 w3-border link" href="${googleCalendarLink}" target="_blank">
-                <div >
-                    <img src="https://upload.wikimedia.org/wikipedia/commons/a/a5/Google_Calendar_icon_%282020%29.svg" class="imglogo" alt="image" width="250px" height="250px">
+
+        listEl.innerHTML = visible
+          .map((ev) => {
+            const isFuture = new Date(ev.dateTime).getTime() >= now;
+            const gcal = buildCalendarUrl(ev);
+            const safeLink =
+              ev.chatLink && /^https?:\/\//i.test(ev.chatLink)
+                ? `<a class="btn btn--subtle" href="${escapeHtml(ev.chatLink)}" target="_blank" rel="noopener noreferrer">Link ↗</a>`
+                : "";
+            return `
+              <article class="event-row">
+                <div class="event-date tabular">${escapeHtml(formatHumanDate(ev.dateTime))}</div>
+                <div>
+                  <div class="event-title">${escapeHtml(ev.text)}</div>
+                  <div class="event-meta">${escapeHtml(String(ev.duration || "2h"))} · ${isFuture ? "upcoming" : "past"} · ${ev.source}</div>
                 </div>
-            </a>`;
-            cl =  "";
-            newEntry.style = "display: flex"
-            if(future){
-                document.getElementById('topSectionFuture').appendChild(newEntry);
-                document.getElementById('topSectionFuture').appendChild(document.createElement("br"));
-            }else{
-                document.getElementById('topSectionPast').appendChild(newEntry);
-                document.getElementById('topSectionPast').appendChild(document.createElement("br"));
+                <div class="event-actions">
+                  ${safeLink}
+                  <a class="btn" href="${escapeHtml(gcal)}" target="_blank" rel="noopener noreferrer">Google Calendar ↗</a>
+                </div>
+              </article>
+            `;
+          })
+          .join("");
+      }
 
-            }
-        }
-
-        // Load events from the server
-        async function loadEvents() {
-            const response = await fetch('load_events.php');
-            const events = await response.json();
-            console.log(events!="")
-            if (events !== null && events!={}) {
-                events.forEach(event => {
-                    const d = new Date();
-                    const dateTimeLocalValue = (new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString()).slice(0, -1);
-                    const future = event.dateTime>dateTimeLocalValue
-                    addEventToTopSection(event.text, event.dateTime, event.duration, event.chatLink,future);
-                });
-            }
-        }
-        loadEvents();
-        // Save event to the server
-        async function saveEvent(enteredPassword, text, dateTime, duration, chatLink) {
-            const success = await serverRequest(enteredPassword, "save_event", text, dateTime, duration, chatLink);
-            console.log(success)
-            if (success === "success") {
-                addEventToTopSection(text, dateTime, duration, chatLink, true);
-            }
-        }
-        // Delete event from the server
-        async function deleteEvent(enteredPassword, indexV) {
-            const success = await serverRequest(enteredPassword, "delete_event",null,null,null,null, indexV);
-            console.log('d', success)
-        }
-
-        // Show hidden subsection if password is correct
-        document.getElementById('password').addEventListener('input', async function (event) {
-            const enteredPassword = event.target.value;
-            const hiddenSubsection = document.getElementById('hiddenSubsection');
-
-            if (enteredPassword.length > 0) {
-                const result = await serverRequest(enteredPassword, "check_password");
-                console.log('e',result)
-                if (result === 'success') {
-                    hiddenSubsection.style.display = 'block';
-                } else {
-                    hiddenSubsection.style.display = 'none';
-                }
-            } else {
-                hiddenSubsection.style.display = 'none';
-            }
+      document.querySelectorAll(".tabs button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          filter = btn.dataset.filter || "all";
+          document.querySelectorAll(".tabs button").forEach((b) => {
+            b.setAttribute("aria-pressed", String(b === btn));
+          });
+          render();
         });
+      });
 
-        // Add new entry to top section and save it to the server when the form is submitted
-        document.getElementById('subsectionForm').addEventListener('submit', function (event) {
-            event.preventDefault();
+      document.getElementById("draft-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const text = document.getElementById("ev-title").value.trim();
+        const dateTime = document.getElementById("ev-time").value;
+        const hours = document.getElementById("ev-duration").value;
+        const chatLink = document.getElementById("ev-link").value.trim();
+        if (!text || !dateTime) return;
+        const local = readLocalEvents();
+        local.push({ text, dateTime, duration: `${hours} h`, chatLink });
+        writeLocalEvents(local);
+        event.target.reset();
+        render();
+      });
 
-            const enteredPassword = document.getElementById('password').value;
-            const text = document.getElementById('text').value;
-            const dateTime = document.getElementById('dateTime').value;
-            const duration = document.getElementById('duration').value;
-            const chatLink = document.getElementById('chatLink').value;
-            console.log(chatLink)
-            saveEvent(enteredPassword, text, dateTime, duration, chatLink);
-        });
-        document.getElementById('subsectionFormDelete').addEventListener('submit', function (event) {
-            event.preventDefault();
+      document.getElementById("clear-local").addEventListener("click", () => {
+        writeLocalEvents([]);
+        render();
+      });
 
-            const enteredPassword = document.getElementById('password').value;
-            const indexV = document.getElementById('indexV').value;
-            console.log(indexV)
-            deleteEvent(enteredPassword, indexV);
-        });
+      fetch("./events.json")
+        .then((res) => (res.ok ? res.json() : []))
+        .then((data) => {
+          archiveEvents = Array.isArray(data) ? data : [];
+          render();
+        })
+        .catch(() => render());
     </script>
-</body>
+  </body>
 </html>

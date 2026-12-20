@@ -32,6 +32,7 @@ export default defineConfig({
 
         await cp(path.join(archiveDir, "style.css"), path.join(archiveOutDir, "style.css"));
         await cp(path.join(archiveDir, "pink_style.css"), path.join(archiveOutDir, "pink_style.css"));
+        await cp(path.join(archiveDir, "subpage.css"), path.join(archiveOutDir, "subpage.css"));
         await cp(path.join(archiveDir, "robots.txt"), path.join(archiveOutDir, "robots.txt"));
         await cp(path.join(archiveDir, "sitemap.xml"), path.join(archiveOutDir, "sitemap.xml"));
 
@@ -60,22 +61,7 @@ export default defineConfig({
           });
         }
 
-        await rewriteFile(path.join("archive", "events", "index.html"), (content) =>
-          content
-            .replaceAll("https://dnakov.ooo/style.css", "../style.css")
-            .replaceAll("https://dnakov.ooo/pink_style.css", "../pink_style.css")
-            .replaceAll(
-              'https://events.dnakov.ooo"',
-              'https://dnakov.ooo/legacy/archive/events/"',
-            )
-            .replace(
-              /async function serverRequest[\s\S]*?return result;\n        }/m,
-              'async function serverRequest() {\n            return "archive";\n        }',
-            )
-            .replaceAll("fetch('load_events.php')", "fetch('events.json')")
-            .replaceAll("Только для Сани", "Архивный режим"),
-        );
-
+        // Preserve /legacy/archive/projects/ verbatim (only normalize legacy subdomain URLs).
         await rewriteFile(path.join("archive", "projects", "index.html"), (content) =>
           content
             .replaceAll("https://main.dnakov.ooo/projects/style.css", "./style.css")
@@ -99,13 +85,6 @@ export default defineConfig({
               'url("./img/clouds.webp") center bottom / 100% no-repeat, ',
               "",
             ),
-        );
-
-        await rewriteFile(path.join("archive", "video", "index.html"), (content) =>
-          content.replaceAll(
-            "https://dnakov.ooo/projects/files/favicon.png",
-            "../projects/files/favicon.png",
-          ),
         );
       },
     },

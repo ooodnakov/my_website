@@ -1,87 +1,298 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Image Switcher</title>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pixel Texture Gallery | Aleksandr Odnakov</title>
+    <link rel="icon" href="/avatar.png" type="image/png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../subpage.css" />
     <style>
-        body {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-            margin: 0;
-            background-color: #f0f0f0;
-            flex-direction: column;
+      .stage-layout {
+        margin-top: 2rem;
+        display: grid;
+        grid-template-columns: minmax(0, 1.35fr) minmax(240px, 0.75fr);
+        gap: 1.75rem;
+        align-items: start;
+      }
+      .stage {
+        border: 1px solid var(--border-subtle);
+        border-radius: 10px;
+        background: #141617;
+        min-height: 360px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem;
+        position: relative;
+        overflow: hidden;
+      }
+      .stage.is-tiled {
+        padding: 0;
+        background-repeat: repeat;
+        background-size: 96px 96px;
+        image-rendering: pixelated;
+      }
+      .stage.is-tiled img {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .stage img {
+        width: min(260px, 100%);
+        height: auto;
+        image-rendering: pixelated;
+        border: 1px solid var(--border);
+        background: var(--bg);
+      }
+      .inspector {
+        border: 1px solid var(--border-subtle);
+        border-radius: 10px;
+        background: var(--surface);
+        padding: 1.25rem;
+      }
+      .inspector h2 {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 1.65rem;
+        font-weight: 500;
+      }
+      .inspector dl {
+        margin: 1rem 0 0;
+        border-top: 1px solid var(--border-subtle);
+      }
+      .inspector .row {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.6rem 0;
+        border-bottom: 1px solid var(--border-subtle);
+        font-family: var(--font-mono);
+        font-size: 0.78rem;
+      }
+      .inspector dt {
+        color: var(--fg-muted);
+      }
+      .inspector dd {
+        margin: 0;
+      }
+      .controls {
+        margin-top: 1.25rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+      .thumbs {
+        margin-top: 1.5rem;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0.75rem;
+      }
+      .thumb {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.75rem;
+        border: 1px solid var(--border-subtle);
+        border-radius: 8px;
+        background: var(--surface);
+        color: var(--fg-muted);
+        font-family: var(--font-mono);
+        font-size: 0.74rem;
+        cursor: pointer;
+        transition: border-color 140ms ease, color 140ms ease;
+      }
+      .thumb:hover,
+      .thumb[aria-current="true"] {
+        border-color: var(--accent);
+        color: var(--fg);
+      }
+      .thumb img {
+        width: 56px;
+        height: 56px;
+        image-rendering: pixelated;
+        border: 1px solid var(--border);
+      }
+      @media (max-width: 760px) {
+        .stage-layout {
+          grid-template-columns: 1fr;
         }
-        #image-container {
-            text-align: center;
-            margin-bottom: 20px;
+        .thumbs {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
         }
-        #image-container img {
-            max-width: 100%;
-            max-height: 500px;
-            border: 1px solid #ccc;
-        }
-        .button-container button {
-            padding: 10px 20px;
-            margin: 0 10px;
-            border: none;
-            background-color: #007BFF;
-            color: white;
-            cursor: pointer;
-            font-size: 16px;
-            border-radius: 5px;
-        }
-        .button-container button:disabled {
-            background-color: #ccc;
-            cursor: not-allowed;
-        }
+      }
     </style>
-</head>
-<body>
-    <div id="image-container">
-        <img id="current-image" src="dirt2.png" alt="Image 1">
-    </div>
-    <div class="button-container">
-        <button id="prev-button" onclick="prevImage()">Previous</button>
-        <button id="next-button" onclick="nextImage()">Next</button>
-    </div>
-    
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="wrap topbar__inner">
+        <nav aria-label="Breadcrumb" class="crumbs">
+          <a href="/">dnakov.ooo</a>
+          <span class="sep">/</span>
+          <a href="/legacy/">legacy</a>
+          <span class="sep">/</span>
+          <span class="current">gallery</span>
+        </nav>
+        <nav aria-label="Archive subpages" class="nav-links">
+          <a href="/legacy/archive/events/">events</a>
+          <a href="/legacy/archive/gallery/" aria-current="page">gallery</a>
+          <a href="/legacy/archive/counter/">counter</a>
+          <a href="/legacy/archive/video/">video</a>
+          <a href="/legacy/archive/link/">slides</a>
+          <a href="/legacy/archive/files/">files</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section class="page-head">
+        <h1>Pixel Texture Gallery</h1>
+        <p>
+          Preserved block textures from the legacy image switcher, rendered nearest-neighbor with a live tile-repeat wall preview. Use <code>←</code> and <code>→</code> keys to step through specimens.
+        </p>
+      </section>
+
+      <div class="stage-layout">
+        <div id="stage" class="stage">
+          <img id="current-image" src="dirt2.png" alt="Dirt block texture" />
+        </div>
+
+        <aside class="inspector">
+          <h2 id="item-title">Dirt</h2>
+          <dl>
+            <div class="row">
+              <dt>File</dt>
+              <dd id="item-file">dirt2.png</dd>
+            </div>
+            <div class="row">
+              <dt>Index</dt>
+              <dd id="item-index" class="tabular">1 / 4</dd>
+            </div>
+            <div class="row">
+              <dt>Resolution</dt>
+              <dd id="item-dims" class="tabular">—</dd>
+            </div>
+            <div class="row">
+              <dt>Mode</dt>
+              <dd id="item-mode">Specimen</dd>
+            </div>
+          </dl>
+          <div class="controls">
+            <button id="prev-button" type="button" class="btn">← Prev</button>
+            <button id="next-button" type="button" class="btn">Next →</button>
+            <button id="tile-button" type="button" class="btn btn--primary">Tile wall</button>
+            <a id="download-link" class="btn btn--subtle" href="dirt2.png" download>Download</a>
+          </div>
+        </aside>
+      </div>
+
+      <div id="thumbs" class="thumbs" role="list" aria-label="Texture specimens"></div>
+    </main>
+
+    <footer class="foot">
+      <div class="wrap foot__inner">
+        <span>/legacy/archive/gallery/</span>
+        <span><a href="/legacy/">← Back to legacy index</a></span>
+      </div>
+    </footer>
+
     <script>
-        const images = [
-            'dirt2.png',
-            'planks_oak2.png',
-            'stone2.png',
-            // Add more image URLs as needed
-        ];
-        
-        let currentIndex = 0;
+      const items = [
+        { file: "dirt2.png", title: "Dirt" },
+        { file: "grass_side_carried2.png", title: "Grass Side" },
+        { file: "planks_oak2.png", title: "Oak Planks" },
+        { file: "stone2.png", title: "Stone" },
+      ];
 
-        function updateImage() {
-            const imageElement = document.getElementById('current-image');
-            imageElement.src = images[currentIndex];
-            imageElement.alt = '';
+      let index = 0;
+      let tiled = false;
 
-            document.getElementById('prev-button').disabled = currentIndex === 0;
-            document.getElementById('next-button').disabled = currentIndex === images.length - 1;
+      const stage = document.getElementById("stage");
+      const img = document.getElementById("current-image");
+      const titleEl = document.getElementById("item-title");
+      const fileEl = document.getElementById("item-file");
+      const indexEl = document.getElementById("item-index");
+      const dimsEl = document.getElementById("item-dims");
+      const modeEl = document.getElementById("item-mode");
+      const prevBtn = document.getElementById("prev-button");
+      const nextBtn = document.getElementById("next-button");
+      const tileBtn = document.getElementById("tile-button");
+      const dlLink = document.getElementById("download-link");
+      const thumbsEl = document.getElementById("thumbs");
+
+      img.addEventListener("load", () => {
+        dimsEl.textContent = `${img.naturalWidth} × ${img.naturalHeight} px`;
+      });
+
+      function render() {
+        const current = items[index];
+        img.src = current.file;
+        img.alt = `${current.title} pixel texture`;
+        titleEl.textContent = current.title;
+        fileEl.textContent = current.file;
+        indexEl.textContent = `${index + 1} / ${items.length}`;
+        dlLink.href = current.file;
+        dlLink.setAttribute("download", current.file);
+        stage.classList.toggle("is-tiled", tiled);
+        stage.style.backgroundImage = tiled ? `url("${current.file}")` : "";
+        modeEl.textContent = tiled ? "Tiled wall (96px)" : "Specimen";
+        tileBtn.textContent = tiled ? "Specimen view" : "Tile wall";
+        prevBtn.disabled = index === 0;
+        nextBtn.disabled = index === items.length - 1;
+
+        thumbsEl.innerHTML = items
+          .map(
+            (item, i) => `
+              <button type="button" class="thumb" data-idx="${i}" aria-current="${i === index}">
+                <img src="${item.file}" alt="${item.title}" />
+                <span>${item.title}</span>
+              </button>
+            `,
+          )
+          .join("");
+        thumbsEl.querySelectorAll(".thumb").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            index = Number(btn.dataset.idx);
+            render();
+          });
+        });
+      }
+
+      prevBtn.addEventListener("click", () => {
+        if (index > 0) {
+          index -= 1;
+          render();
         }
+      });
 
-        function prevImage() {
-            if (currentIndex > 0) {
-                currentIndex--;
-                updateImage();
-            }
+      nextBtn.addEventListener("click", () => {
+        if (index < items.length - 1) {
+          index += 1;
+          render();
         }
+      });
 
-        function nextImage() {
-            if (currentIndex < images.length - 1) {
-                currentIndex++;
-                updateImage();
-            }
+      tileBtn.addEventListener("click", () => {
+        tiled = !tiled;
+        render();
+      });
+
+      window.addEventListener("keydown", (event) => {
+        if (event.key === "ArrowLeft" && index > 0) {
+          index -= 1;
+          render();
+        } else if (event.key === "ArrowRight" && index < items.length - 1) {
+          index += 1;
+          render();
         }
+      });
 
-        updateImage();
+      render();
     </script>
-</body>
+  </body>
 </html>

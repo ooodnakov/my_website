@@ -1,6 +1,6 @@
-import { AnimatePresence, motion, useInView } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown } from "lucide-react";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import type { TimelineEntry } from "@/content";
 
 interface TimelineSectionProps {
@@ -10,225 +10,141 @@ interface TimelineSectionProps {
   collapseLabel: string;
 }
 
-interface TimelineItemProps extends TimelineEntry {
-  side: "left" | "right";
-  index: number;
+interface TimelineRowProps extends TimelineEntry {
+  defaultOpen: boolean;
   expandLabel: string;
   collapseLabel: string;
 }
 
-const TimelineItem = ({
+const TimelineRow = ({
   period,
   title,
   subtitle,
   description,
   details,
   tags,
-  side,
-  index,
+  defaultOpen,
   expandLabel,
   collapseLabel,
-}: TimelineItemProps) => {
-  const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, margin: "-120px" });
-  const [open, setOpen] = useState(index === 0);
+}: TimelineRowProps) => {
+  const [open, setOpen] = useState(defaultOpen);
+  const hasExpandable = Boolean((details && details.length > 0) || (tags && tags.length > 0));
 
   return (
-    <div ref={ref} className="relative grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-4 md:gap-8 items-start">
-      <div className={`${side === "left" ? "md:text-right" : "md:opacity-0 md:pointer-events-none"} md:pr-8`}>
-        {side === "left" && (
-          <motion.button
-            type="button"
-            layout
-            initial={{ opacity: 0, x: -30 }}
-            animate={isInView ? { opacity: 1, x: 0 } : {}}
-            transition={{ duration: 0.7, delay: index * 0.08 }}
-            onClick={() => setOpen((value) => !value)}
-            className="w-full rounded-[28px] border border-border/70 bg-card/70 p-6 text-left shadow-[0_12px_40px_rgba(0,0,0,0.08)] transition-colors hover:border-primary/40"
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div className={side === "left" ? "md:ml-auto" : ""}>
-                <p className="font-body text-xs tracking-[0.28em] uppercase text-muted-foreground mb-3">
-                  {period}
-                </p>
-                <h3 className="font-display text-2xl md:text-3xl font-medium text-foreground">{title}</h3>
-                {subtitle && <p className="font-body text-base text-primary mt-2">{subtitle}</p>}
-              </div>
-              <motion.div animate={{ rotate: open ? 180 : 0 }} transition={{ duration: 0.25 }}>
-                <ChevronDown className="h-5 w-5 shrink-0 text-primary" />
-              </motion.div>
+    <article className="border-t border-border py-7 first:border-t-0 first:pt-2">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-[190px_1fr] md:gap-8">
+        <div className="pt-1 font-mono text-xs text-muted-foreground tabular-nums">
+          {period}
+        </div>
+
+        <div className="min-w-0">
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <h3 className="font-display text-2xl font-medium leading-snug tracking-[-0.015em] text-foreground">
+                {title}
+              </h3>
+              {subtitle && (
+                <p className="mt-1 text-sm font-medium text-primary">{subtitle}</p>
+              )}
             </div>
 
-            {description && (
-              <p className="font-body text-base text-muted-foreground mt-4 leading-relaxed">{description}</p>
+            {hasExpandable && (
+              <button
+                type="button"
+                aria-expanded={open}
+                onClick={() => setOpen((value) => !value)}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded border border-border bg-card px-2.5 py-1 font-mono text-xs text-muted-foreground transition-colors hover:border-primary/60 hover:text-foreground"
+              >
+                <span>{open ? collapseLabel : expandLabel}</span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                    open ? "rotate-180 text-primary" : ""
+                  }`}
+                />
+              </button>
             )}
+          </div>
 
-            <AnimatePresence initial={false}>
-              {open && (
-                <motion.div
-                  key="details"
-                  initial={{ opacity: 0, height: 0, marginTop: 0 }}
-                  animate={{ opacity: 1, height: "auto", marginTop: 20 }}
-                  exit={{ opacity: 0, height: 0, marginTop: 0 }}
-                  transition={{ duration: 0.28, ease: "easeOut" }}
-                  className="overflow-hidden"
-                >
-                  {details && (
-                    <ul className="space-y-3 text-sm leading-6 text-muted-foreground">
+          {description && (
+            <p className="mt-3 max-w-[68ch] text-[15px] leading-7 text-muted-foreground">
+              {description}
+            </p>
+          )}
+
+          <AnimatePresence initial={false}>
+            {open && hasExpandable && (
+              <motion.div
+                key="details"
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                className="overflow-hidden"
+              >
+                <div className="pt-4">
+                  {details && details.length > 0 && (
+                    <ul className="max-w-[68ch] space-y-2.5 text-sm leading-6 text-foreground/90">
                       {details.map((detail) => (
                         <li key={detail} className="flex gap-3">
-                          <span className="mt-2 h-1.5 w-1.5 rounded-full bg-primary shrink-0" />
+                          <span
+                            aria-hidden="true"
+                            className="mt-2.5 h-1 w-1 shrink-0 rounded-full bg-primary"
+                          />
                           <span>{detail}</span>
                         </li>
                       ))}
                     </ul>
                   )}
-                  {tags && (
-                    <div className="mt-5 flex flex-wrap gap-2">
+
+                  {tags && tags.length > 0 && (
+                    <div className="mt-4 flex flex-wrap gap-1.5">
                       {tags.map((tag) => (
                         <span
                           key={tag}
-                          className="rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs uppercase tracking-[0.2em] text-primary"
+                          className="rounded border border-border bg-card px-2 py-0.5 font-mono text-[11px] text-muted-foreground"
                         >
                           {tag}
                         </span>
                       ))}
                     </div>
                   )}
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            <div className="mt-5 text-xs uppercase tracking-[0.22em] text-primary/80">
-              {open ? collapseLabel : expandLabel}
-            </div>
-          </motion.button>
-        )}
-      </div>
-
-      <div className="hidden md:flex flex-col items-center">
-        <motion.div
-          initial={{ scale: 0 }}
-          animate={isInView ? { scale: 1 } : {}}
-          transition={{ duration: 0.35, delay: index * 0.08 }}
-          className="w-2.5 h-2.5 rounded-full bg-primary shrink-0"
-        />
-      </div>
-
-      <div className={`${side === "right" ? "" : "md:opacity-0 md:pointer-events-none"} md:pl-8`}>
-        {side === "right" && (
-          <motion.button
-            type="button"
-            layout
-            initial={{ opacity: 0, x: 30 }}
-            animate={isInView ? { opacity: 1, x: 0 } : {}}
-            transition={{ duration: 0.7, delay: index * 0.08 }}
-            onClick={() => setOpen((value) => !value)}
-            className="w-full rounded-[28px] border border-border/70 bg-card/70 p-6 text-left shadow-[0_12px_40px_rgba(0,0,0,0.08)] transition-colors hover:border-primary/40"
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="font-body text-xs tracking-[0.28em] uppercase text-muted-foreground mb-3">
-                  {period}
-                </p>
-                <h3 className="font-display text-2xl md:text-3xl font-medium text-foreground">{title}</h3>
-                {subtitle && <p className="font-body text-base text-primary mt-2">{subtitle}</p>}
-              </div>
-              <motion.div animate={{ rotate: open ? 180 : 0 }} transition={{ duration: 0.25 }}>
-                <ChevronDown className="h-5 w-5 shrink-0 text-primary" />
+                </div>
               </motion.div>
-            </div>
-
-            {description && (
-              <p className="font-body text-base text-muted-foreground mt-4 leading-relaxed">{description}</p>
             )}
-
-            <AnimatePresence initial={false}>
-              {open && (
-                <motion.div
-                  key="details"
-                  initial={{ opacity: 0, height: 0, marginTop: 0 }}
-                  animate={{ opacity: 1, height: "auto", marginTop: 20 }}
-                  exit={{ opacity: 0, height: 0, marginTop: 0 }}
-                  transition={{ duration: 0.28, ease: "easeOut" }}
-                  className="overflow-hidden"
-                >
-                  {details && (
-                    <ul className="space-y-3 text-sm leading-6 text-muted-foreground">
-                      {details.map((detail) => (
-                        <li key={detail} className="flex gap-3">
-                          <span className="mt-2 h-1.5 w-1.5 rounded-full bg-primary shrink-0" />
-                          <span>{detail}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  {tags && (
-                    <div className="mt-5 flex flex-wrap gap-2">
-                      {tags.map((tag) => (
-                        <span
-                          key={tag}
-                          className="rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs uppercase tracking-[0.2em] text-primary"
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            <div className="mt-5 text-xs uppercase tracking-[0.22em] text-primary/80">
-              {open ? collapseLabel : expandLabel}
-            </div>
-          </motion.button>
-        )}
+          </AnimatePresence>
+        </div>
       </div>
-    </div>
+    </article>
   );
 };
 
-const TimelineSection = ({ title, items, expandLabel, collapseLabel }: TimelineSectionProps) => {
-  const titleRef = useRef(null);
-  const titleInView = useInView(titleRef, { once: true, margin: "-80px" });
-  const lineRef = useRef(null);
-  const lineInView = useInView(lineRef, { once: true, margin: "-50px" });
-
+const TimelineSection = ({
+  title,
+  items,
+  expandLabel,
+  collapseLabel,
+}: TimelineSectionProps) => {
   return (
-    <section className="py-20 md:py-32 px-4 max-w-5xl mx-auto relative">
-      <motion.h2
-        ref={titleRef}
-        initial={{ opacity: 0, y: 20 }}
-        animate={titleInView ? { opacity: 1, y: 0 } : {}}
-        transition={{ duration: 0.8 }}
-        className="font-display text-4xl md:text-5xl font-light text-center mb-16 md:mb-24 tracking-wide text-foreground relative z-10"
-      >
-        <span className="bg-background px-6">{title}</span>
-      </motion.h2>
+    <section className="mx-auto max-w-5xl px-6 pt-16 sm:px-8 sm:pt-20">
+      <div className="mb-6 flex items-baseline gap-4 border-b border-border pb-3">
+        <h2 className="font-display text-3xl font-medium tracking-[-0.02em] text-foreground">
+          {title}
+        </h2>
+        <span className="font-mono text-xs text-muted-foreground tabular-nums">
+          {items.length}
+        </span>
+      </div>
 
-      <div ref={lineRef} className="relative">
-        <div className="hidden md:block absolute left-1/2 top-0 bottom-0 -translate-x-px">
-          <motion.div
-            initial={{ height: 0 }}
-            animate={lineInView ? { height: "100%" } : {}}
-            transition={{ duration: 2, ease: "easeOut" }}
-            className="w-px bg-primary/30 origin-top"
+      <div>
+        {items.map((item, index) => (
+          <TimelineRow
+            key={`${item.title}-${item.period}`}
+            {...item}
+            defaultOpen={index === 0}
+            expandLabel={expandLabel}
+            collapseLabel={collapseLabel}
           />
-        </div>
-
-        <div className="space-y-12 md:space-y-14 relative">
-          {items.map((item, i) => (
-            <TimelineItem
-              key={`${item.title}-${item.period}`}
-              {...item}
-              side={i % 2 === 0 ? "left" : "right"}
-              index={i}
-              expandLabel={expandLabel}
-              collapseLabel={collapseLabel}
-            />
-          ))}
-        </div>
+        ))}
       </div>
     </section>
   );
