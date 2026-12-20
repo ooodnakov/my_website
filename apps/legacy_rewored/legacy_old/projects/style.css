@@ -31,9 +31,47 @@ ul {
   background-color: rgba(0, 0, 0, 0.067);
   width: 424px;
   margin: 5px 5px 15px;
-  padding: 4px;
+  padding: 12px;
   text-align: center;
   border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.vk-fallback-card {
+  width: 100%;
+  min-height: 290px;
+  border-radius: 8px;
+  background: linear-gradient(145deg, #162033 0%, #0f172a 100%);
+  color: #f1f5f9;
+  padding: 28px 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-decoration: none;
+  margin-bottom: 12px;
+}
+
+.vk-fallback-card__badge {
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #64ff97;
+}
+
+.vk-fallback-card__title {
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 500;
+}
+
+.vk-fallback-card__meta {
+  font-size: 13px;
+  line-height: 20px;
+  color: #94a3b8;
 }
 
 .flex-item:first-child {
@@ -46,9 +84,11 @@ ul {
 }
 
 .page-header {
+  background-color: #0f172a;
   background-image: url("https://dnakov.ooo/projects/img/logo.svg");
-  background-repeat: repeat-x;
-  background-position: center top;
+  background-repeat: no-repeat;
+  background-position: 32px center;
+  background-size: 240px auto;
 }
 
 .background-pic {

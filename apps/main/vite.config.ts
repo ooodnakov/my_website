@@ -28,6 +28,8 @@ const DEV_MIME: Record<string, string> = {
 const DEV_REDIRECTS = new Map<string, string>([
   ["/archive", "/legacy/"],
   ["/archive/", "/legacy/"],
+  ["/legacy/archive", "/legacy/"],
+  ["/legacy/archive/", "/legacy/"],
   ["/projects", "/legacy/archive/projects/"],
   ["/projects/", "/legacy/archive/projects/"],
   ["/events", "/legacy/archive/events/"],
