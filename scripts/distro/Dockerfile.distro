@@ -1,0 +1,56 @@
+# Reproducible builder for portfolio-alpine.erofs (unkernel Alpine 3.24 aarch64)
+#
+# Build artifacts directly to apps/main/client/public/linux:
+#   docker build --target artifact --output type=local,dest=apps/main/client/public/linux -f scripts/distro/Dockerfile.distro .
+#
+# Or invoke via scripts/distro/build-portfolio-erofs.sh (uses this image automatically
+# when native apk + zstd-enabled mkfs.erofs are unavailable on the host).
+
+FROM alpine:3.24 AS builder
+
+ARG EROFS_UTILS_VERSION=1.9.4
+ARG EROFS_UTILS_SHA256=7d135aa2550326a5acf20f53c518aea5a8900015ce50700044e40f818c31dd80
+
+RUN apk add --no-cache \
+      bash \
+      build-base \
+      autoconf \
+      automake \
+      libtool \
+      pkgconf \
+      curl \
+      python3 \
+      tar \
+      gzip \
+      lz4-dev \
+      zstd-dev \
+      util-linux-dev \
+      linux-headers
+
+# Build erofs-utils 1.9.4 with both lz4 and zstd enabled (Alpine's stock package omits zstd).
+RUN set -euo pipefail; \
+    mkdir -p /tmp/erofs-build; \
+    curl -fsSL "https://github.com/erofs/erofs-utils/archive/refs/tags/v${EROFS_UTILS_VERSION}.tar.gz" \
+      -o /tmp/erofs-build/erofs-utils.tar.gz; \
+    echo "${EROFS_UTILS_SHA256}  /tmp/erofs-build/erofs-utils.tar.gz" | sha256sum -c -; \
+    tar -xzf /tmp/erofs-build/erofs-utils.tar.gz -C /tmp/erofs-build; \
+    cd "/tmp/erofs-build/erofs-utils-${EROFS_UTILS_VERSION}"; \
+    ./autogen.sh; \
+    ./configure --prefix=/usr/local --enable-lz4 --with-libzstd --disable-fuse --without-selinux; \
+    make -j"$(nproc)"; \
+    make install; \
+    cd /; \
+    rm -rf /tmp/erofs-build; \
+    mkfs.erofs --version
+
+WORKDIR /workspace
+COPY scripts/distro /workspace/scripts/distro
+RUN chmod +x /workspace/scripts/distro/build-portfolio-erofs.sh
+
+# Build stage that generates /out/{portfolio-alpine.erofs,THIRD-PARTY.md,distro.json}
+FROM builder AS build-run
+RUN /workspace/scripts/distro/build-portfolio-erofs.sh --native --out /out
+
+# Export stage for `docker build --target artifact --output type=local,dest=...`
+FROM scratch AS artifact
+COPY --from=build-run /out/ /

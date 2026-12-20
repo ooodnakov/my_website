@@ -1,0 +1,61 @@
+# /etc/zsh/zshrc: load unkernel environment and portfolio defaults for all
+# interactive zsh shells (even if $HOME is overmounted by a MemoryFs).
+if [[ -z "${_kw_sh-}" ]]; then
+  emulate sh -c '
+    for _kw in \
+      /etc/profile.d/20locale.sh \
+      /etc/profile.d/kw-home.sh \
+      /etc/profile.d/kw-path.sh \
+      /etc/profile.d/kw-term.sh \
+      /etc/profile.d/kw-gl.sh \
+      /etc/profile.d/kw-wayland.sh
+    do
+      [ -r "$_kw" ] && . "$_kw"
+    done
+    unset _kw
+  '
+fi
+
+# Preserve /run/kw/bin first on PATH so unkernel host commands take priority.
+case ":$PATH:" in
+  *":$HOME/.local/bin:"*) ;;
+  *) PATH="$HOME/.local/bin:$PATH" ;;
+esac
+case ":$PATH:" in
+  *":/run/kw/bin:"*) ;;
+  *) PATH="/run/kw/bin:$PATH" ;;
+esac
+export PATH
+
+export LANG="${LANG:-C.UTF-8}"
+export LC_ALL="${LC_ALL:-C.UTF-8}"
+export EDITOR="${EDITOR:-vim}"
+export PAGER="${PAGER:-less}"
+
+# History defaults
+HISTFILE="${HISTFILE:-${HOME}/.zsh_history}"
+HISTSIZE=1000
+SAVEHIST=1000
+setopt APPEND_HISTORY SHARE_HISTORY HIST_IGNORE_DUPS HIST_IGNORE_SPACE AUTO_CD INTERACTIVE_COMMENTS PROMPT_SUBST
+
+# Emacs keybindings + xterm navigation keys
+bindkey -e
+bindkey '^[[H' beginning-of-line
+bindkey '^[[F' end-of-line
+bindkey '^[[1~' beginning-of-line
+bindkey '^[[4~' end-of-line
+bindkey '^[[3~' delete-char
+bindkey '^[[1;5C' forward-word
+bindkey '^[[1;5D' backward-word
+
+# Gruvbox / Powerlevel10k-inspired prompt: zsh user@main %~ ❯
+PROMPT='%F{142}%Bzsh%b%f %F{214}%n%f%F{245}@%f%F{142}main%f %F{109}%~%f %F{142}%B❯%b%f '
+
+# Modern listing aliases
+alias a='eza -lah --git --color-scale all -g --smart-group --icons always --hyperlink auto'
+alias ll='eza -la'
+alias la='eza -la'
+
+if [[ ! -w /lib/apk/db ]] && command -v sudo >/dev/null 2>&1; then
+  alias apk='sudo apk'
+fi

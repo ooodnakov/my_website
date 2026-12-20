@@ -1,0 +1,32 @@
+/* ─── Meslo Nerd Font Mono (subsetted WOFF2) ─── */
+@font-face {
+  font-family: 'Meslo Nerd Font Mono';
+  src: url('/fonts/MesloLGSDZNerdFontMono-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Meslo Nerd Font Mono';
+  src: url('/fonts/MesloLGSDZNerdFontMono-Italic.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Meslo Nerd Font Mono';
+  src: url('/fonts/MesloLGSDZNerdFontMono-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Meslo Nerd Font Mono';
+  src: url('/fonts/MesloLGSDZNerdFontMono-BoldItalic.woff2') format('woff2');
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}

@@ -1,0 +1,15 @@
+# /etc/zsh/zprofile: load unkernel kw-* environment scripts using POSIX sh
+# semantics (avoids zsh NOMATCH errors on empty globs and preserves zsh PS1).
+emulate sh -c '
+  for _kw in \
+    /etc/profile.d/20locale.sh \
+    /etc/profile.d/kw-home.sh \
+    /etc/profile.d/kw-path.sh \
+    /etc/profile.d/kw-term.sh \
+    /etc/profile.d/kw-gl.sh \
+    /etc/profile.d/kw-wayland.sh
+  do
+    [ -r "$_kw" ] && . "$_kw"
+  done
+  unset _kw
+'
