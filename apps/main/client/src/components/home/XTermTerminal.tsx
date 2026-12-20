@@ -23,6 +23,59 @@ export interface XTermTerminalHandle {
   runCommand: (command: string) => boolean;
 }
 
+const TERMINAL_FONT_FAMILY =
+  '"Meslo Nerd Font Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
+
+interface XtermCellMetrics {
+  width: number;
+  height: number;
+}
+
+function getXtermCellMetrics(term: Terminal): XtermCellMetrics | null {
+  const core = (
+    term as unknown as {
+      _core?: { _renderService?: { dimensions?: { css?: { cell?: XtermCellMetrics } } } };
+    }
+  )._core;
+  const cell = core?._renderService?.dimensions?.css?.cell;
+  if (!cell || cell.width <= 0 || cell.height <= 0) return null;
+  return cell;
+}
+
+function fitTerminalWithoutScrollbar(
+  term: Terminal,
+  fitAddon: FitAddon,
+  container: HTMLDivElement,
+): void {
+  const cell = getXtermCellMetrics(term);
+  if (!cell || !term.element) {
+    fitAddon.fit();
+    return;
+  }
+
+  const parentStyle = window.getComputedStyle(container);
+  const innerWidth = Math.max(0, parseFloat(parentStyle.width) || container.clientWidth);
+  const innerHeight = Math.max(0, parseFloat(parentStyle.height) || container.clientHeight);
+  const elemStyle = window.getComputedStyle(term.element);
+  const availWidth =
+    innerWidth -
+    (parseFloat(elemStyle.paddingLeft) || 0) -
+    (parseFloat(elemStyle.paddingRight) || 0);
+  const availHeight =
+    innerHeight -
+    (parseFloat(elemStyle.paddingTop) || 0) -
+    (parseFloat(elemStyle.paddingBottom) || 0);
+
+  const cols = Math.max(2, Math.floor(availWidth / cell.width));
+  const rows = Math.max(1, Math.floor(availHeight / cell.height));
+
+  if (Number.isFinite(cols) && Number.isFinite(rows) && (term.cols !== cols || term.rows !== rows)) {
+    const core = (term as unknown as { _core?: { _renderService?: { clear?: () => void } } })._core;
+    core?._renderService?.clear?.();
+    term.resize(cols, rows);
+  }
+}
+
 export const XTermTerminal = forwardRef<XTermTerminalHandle, XTermTerminalProps>(
   function XTermTerminal({ lang, onRuntimeChange }, ref) {
     const terminalRef = useRef<HTMLDivElement>(null);
@@ -46,13 +99,13 @@ export const XTermTerminal = forwardRef<XTermTerminalHandle, XTermTerminalProps>
         openSafeTerminalLink(uri, window.location.href);
       };
 
+      const fontSize = window.matchMedia("(max-width: 640px)").matches ? 12 : 14;
       const term = new Terminal({
         cursorBlink: true,
         cursorStyle: "bar",
         cursorWidth: 2,
-        fontFamily:
-          '"Meslo Nerd Font Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
-        fontSize: window.matchMedia("(max-width: 640px)").matches ? 12 : 14,
+        fontFamily: TERMINAL_FONT_FAMILY,
+        fontSize,
         lineHeight: 1,
         letterSpacing: 0,
         scrollback: 2000,
@@ -73,8 +126,9 @@ export const XTermTerminal = forwardRef<XTermTerminalHandle, XTermTerminalProps>
       const webLinksAddon = new WebLinksAddon((_event, uri) => openSafeLink(uri));
       term.loadAddon(webLinksAddon);
 
-      term.open(terminalRef.current);
-      fitAddon.fit();
+      const container = terminalRef.current;
+      term.open(container);
+      fitTerminalWithoutScrollbar(term, fitAddon, container);
 
       termInstanceRef.current = term;
 
@@ -94,27 +148,42 @@ export const XTermTerminal = forwardRef<XTermTerminalHandle, XTermTerminalProps>
         cancelAnimationFrame(resizeFrame);
         resizeFrame = requestAnimationFrame(() => {
           if (terminalRef.current?.isConnected) {
-            fitAddon.fit();
+            fitTerminalWithoutScrollbar(term, fitAddon, terminalRef.current);
             session.resize(term.cols, term.rows);
           }
         });
       };
       const resizeObserver = new ResizeObserver(handleResize);
-      resizeObserver.observe(terminalRef.current);
+      resizeObserver.observe(container);
       window.addEventListener("resize", handleResize);
       window.visualViewport?.addEventListener("resize", handleResize);
 
-      // Re-measure cell widths once subsetted WOFF2 fonts finish loading so
-      // tabular output (like eza) never drifts from fallback-font metrics.
+      // Re-measure xterm's CharSizeService + DOM renderer _widthCache once
+      // Meslo Nerd Font Mono WOFF2 finishes loading. clearTextureAtlas() alone
+      // does not clear DomRenderer._widthCache or recompute defaultSpacing,
+      // which otherwise leaves spaces wider than other glyphs and pushes RPROMPT
+      // off-screen.
       let disposed = false;
-      if (typeof document !== "undefined" && document.fonts?.ready) {
-        void document.fonts.ready.then(() => {
-          if (disposed || !terminalRef.current?.isConnected) return;
-          term.clearTextureAtlas();
-          fitAddon.fit();
-          session.resize(term.cols, term.rows);
-          term.refresh(0, Math.max(0, term.rows - 1));
-        });
+      const remeasureWithLoadedFonts = () => {
+        if (disposed || !terminalRef.current?.isConnected) return;
+        term.options.fontFamily = `${TERMINAL_FONT_FAMILY}, sans-serif`;
+        term.options.fontFamily = TERMINAL_FONT_FAMILY;
+        term.clearTextureAtlas();
+        fitTerminalWithoutScrollbar(term, fitAddon, terminalRef.current);
+        session.resize(term.cols, term.rows);
+        term.refresh(0, Math.max(0, term.rows - 1));
+      };
+
+      if (typeof document !== "undefined" && document.fonts) {
+        void Promise.all([
+          document.fonts.load(`400 ${fontSize}px "Meslo Nerd Font Mono"`),
+          document.fonts.load(`700 ${fontSize}px "Meslo Nerd Font Mono"`),
+          document.fonts.ready,
+        ])
+          .catch(() => {})
+          .finally(() => {
+            remeasureWithLoadedFonts();
+          });
       }
 
       return () => {

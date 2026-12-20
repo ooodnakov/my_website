@@ -10,11 +10,11 @@ const LanguageSwitcher = ({ lang }: LanguageSwitcherProps) => {
     <div
       role="group"
       aria-label="Language"
-      className="inline-flex items-center rounded border border-border bg-card p-0.5 font-mono text-xs"
+      className="inline-flex h-8 items-stretch rounded border border-border bg-card p-0.5 font-mono text-xs"
     >
       <Link
         to="/en"
-        className={`rounded-sm px-2.5 py-1 font-medium transition-colors ${
+        className={`inline-flex items-center rounded-sm px-2.5 font-medium transition-colors ${
           lang === "en"
             ? "bg-primary text-primary-foreground"
             : "text-muted-foreground hover:text-foreground"
@@ -24,7 +24,7 @@ const LanguageSwitcher = ({ lang }: LanguageSwitcherProps) => {
       </Link>
       <Link
         to="/ru"
-        className={`rounded-sm px-2.5 py-1 font-medium transition-colors ${
+        className={`inline-flex items-center rounded-sm px-2.5 font-medium transition-colors ${
           lang === "ru"
             ? "bg-primary text-primary-foreground"
             : "text-muted-foreground hover:text-foreground"

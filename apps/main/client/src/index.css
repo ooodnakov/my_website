@@ -159,7 +159,7 @@ html {
   min-height: 360px;
   width: 100%;
   overflow: hidden;
-  padding: 14px;
+  padding: 14px 16px;
 }
 
 .terminal-surface .xterm {
