@@ -2,7 +2,7 @@ services:
   website:
     build:
       context: .
-      dockerfile: ./apps/main/Dockerfile
+      dockerfile: ./Dockerfile
       args:
         # Build-time only: absolute base URL for og:image/twitter:image meta tags.
         SITE_URL: ${SITE_URL:-}
@@ -12,20 +12,21 @@ services:
       TZ: ${TZ:-UTC}
       NODE_ENV: production
       PORT: 5000
+      ENABLE_WISP: ${ENABLE_WISP:-0}
     ports:
       - "${WEBSITE_BIND:-127.0.0.1}:${HOST_PORT:-8082}:5000"
     healthcheck:
       test:
         [
           "CMD",
-          "node",
+          "bun",
           "-e",
-          "fetch('http://127.0.0.1:5000/').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+          "fetch('http://127.0.0.1:5000/healthz').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
         ]
       interval: 30s
       timeout: 5s
       retries: 3
-      start_period: 20s
+      start_period: 15s
     restart: unless-stopped
     networks:
       - proxy

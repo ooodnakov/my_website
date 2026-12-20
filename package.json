@@ -1,21 +1,31 @@
 {
   "name": "unified-site",
   "private": true,
-  "packageManager": "pnpm@10.18.3",
+  "packageManager": "bun@1.4.5",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
-    "deps:install": "pnpm --dir apps/main install --frozen-lockfile && pnpm --dir apps/cv-site install --frozen-lockfile && pnpm --dir apps/legacy_rewored install --frozen-lockfile",
-    "setup:browser": "pnpm --dir apps/main exec playwright install chromium",
-    "build": "pnpm --dir apps/main build",
-    "build:cv": "pnpm --dir apps/cv-site build",
-    "build:legacy": "pnpm --dir apps/legacy_rewored build",
-    "check": "pnpm --dir apps/main check",
-    "lint": "pnpm --dir apps/cv-site lint",
-    "test": "pnpm --dir apps/cv-site test",
-    "test:terminal": "pnpm --dir apps/main test:terminal",
-    "test:e2e": "pnpm --dir apps/main test:e2e",
-    "test:e2e:production": "pnpm build && pnpm --dir apps/main test:e2e:production",
-    "validate": "pnpm check && pnpm lint && pnpm test && pnpm test:terminal && pnpm build",
-    "docker:build": "docker build -f apps/main/Dockerfile -t unified-site .",
-    "docker:preflight": "corepack pnpm@10.18.3 --dir apps/main install --frozen-lockfile && corepack pnpm@10.18.3 --dir apps/cv-site install --frozen-lockfile && corepack pnpm@10.18.3 --dir apps/legacy_rewored install --frozen-lockfile && corepack pnpm@10.18.3 --dir apps/main build"
+    "build": "bun run scripts/build.ts",
+    "build:main": "bun run scripts/build.ts --only=main",
+    "build:cv": "bun run --cwd apps/cv-site build",
+    "build:legacy": "bun run --cwd apps/legacy_rewored build",
+    "dev": "bun run --cwd apps/main dev",
+    "start": "bun run apps/server/src/index.ts",
+    "check": "bun run --cwd apps/main check",
+    "lint": "bun run --cwd apps/cv-site lint",
+    "test": "bun test apps/server packages/terminal-engine && bun run --cwd apps/cv-site test",
+    "test:server": "bun test apps/server",
+    "test:terminal": "bun test packages/terminal-engine",
+    "test:cv": "bun run --cwd apps/cv-site test",
+    "test:e2e": "bun run --cwd apps/main test:e2e",
+    "test:e2e:production": "bun run build && bun run --cwd apps/main test:e2e:production",
+    "setup:browser": "bun run --cwd apps/main playwright install chromium",
+    "validate": "bun run check && bun run lint && bun run test && bun run build",
+    "distro:fetch": "bun run scripts/distro/fetch-distro.ts",
+    "distro:build": "bash scripts/distro/build-portfolio-erofs.sh",
+    "fonts:subset": "bun run scripts/subset-fonts.ts",
+    "docker:build": "docker build -t unified-site ."
   }
 }

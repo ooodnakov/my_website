@@ -11,91 +11,48 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  app-checks:
+  checks:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         include:
+          - name: server-test
+            command: bun run test:server
+          - name: terminal-test
+            command: bun run test:terminal
           - name: main-typecheck
-            node-version: 22
-            working-directory: apps/main
-            lockfile: apps/main/pnpm-lock.yaml
-            install-all: false
-            command: pnpm run check
-          - name: main-terminal
-            node-version: 22
-            working-directory: apps/main
-            lockfile: apps/main/pnpm-lock.yaml
-            install-all: false
-            command: pnpm run test:terminal
-          - name: main-browser
-            node-version: 22
-            working-directory: .
-            lockfile: |
-              apps/main/pnpm-lock.yaml
-              apps/cv-site/pnpm-lock.yaml
-              apps/legacy_rewored/pnpm-lock.yaml
-            install-all: true
-            command: pnpm run test:e2e:production
+            command: bun run check
           - name: cv-lint
-            node-version: 22
-            working-directory: apps/cv-site
-            lockfile: apps/cv-site/pnpm-lock.yaml
-            install-all: false
-            command: pnpm run lint
+            command: bun run lint
           - name: cv-test
-            node-version: 22
-            working-directory: apps/cv-site
-            lockfile: apps/cv-site/pnpm-lock.yaml
-            install-all: false
-            command: pnpm run test
+            command: bun run test:cv
           - name: legacy-build
-            node-version: 22
-            working-directory: apps/legacy_rewored
-            lockfile: apps/legacy_rewored/pnpm-lock.yaml
-            install-all: false
-            command: pnpm run build
+            command: bun run build:legacy
           - name: unified-build
-            node-version: 22
-            working-directory: .
-            lockfile: |
-              apps/main/pnpm-lock.yaml
-              apps/cv-site/pnpm-lock.yaml
-              apps/legacy_rewored/pnpm-lock.yaml
-            install-all: true
-            command: pnpm --dir apps/main build
+            command: bun run build
+          - name: main-browser
+            command: bun run test:e2e:production
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4
 
-      - uses: pnpm/action-setup@v3
+      - uses: oven-sh/setup-bun@v2
         with:
-          version: 10.18.3
+          bun-version: "1.4.5"
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ matrix.node-version }}
-          cache: pnpm
-          cache-dependency-path: ${{ matrix.lockfile }}
-
-      - name: Install dependencies
-        if: ${{ !matrix.install-all }}
-        working-directory: ${{ matrix.working-directory }}
-        run: pnpm install --frozen-lockfile
-
-      - name: Install all app dependencies
-        if: ${{ matrix.install-all }}
+      - name: Install workspace dependencies
         run: |
-          pnpm --dir apps/main install --frozen-lockfile
-          pnpm --dir apps/cv-site install --frozen-lockfile
-          pnpm --dir apps/legacy_rewored install --frozen-lockfile
+          if [ -f bun.lock ]; then
+            bun install --frozen-lockfile
+          else
+            bun install
+          fi
 
       - name: Install Chromium and Linux browser dependencies
         if: ${{ matrix.name == 'main-browser' }}
         working-directory: apps/main
-        run: pnpm exec playwright install --with-deps chromium
+        run: bunx playwright install --with-deps chromium
 
       - name: Run ${{ matrix.name }}
-        working-directory: ${{ matrix.working-directory }}
         run: ${{ matrix.command }}

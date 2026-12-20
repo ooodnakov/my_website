@@ -11,6 +11,10 @@ apps/**/.turbo
 apps/**/.local
 apps/**/.agents
 
+packages/**/node_modules
+packages/**/dist
+packages/**/.cache
+
 # Secrets and local compose overrides must never enter the build context
 .env
 .env.*
@@ -24,6 +28,9 @@ coverage
 apps/**/coverage
 apps/**/e2e
 apps/**/playwright*
+test-results
+playwright-report
 attached_assets
+.commandcode
 
 *.log
