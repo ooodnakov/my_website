@@ -25,7 +25,16 @@ else
   alias la='ls -la'
 fi
 if command -v fastfetch >/dev/null 2>&1; then
-  alias ff='fastfetch'
+  unalias ff 2>/dev/null || true
+  ff() {
+    if (( $# > 0 )); then
+      command fastfetch "$@"
+    elif (( \${COLUMNS:-80} < 80 )); then
+      command fastfetch --logo small
+    else
+      command fastfetch
+    fi
+  }
 fi
 `;
 
