@@ -29,8 +29,10 @@ if command -v fastfetch >/dev/null 2>&1; then
   ff() {
     if (( $# > 0 )); then
       command fastfetch "$@"
+    elif (( \${COLUMNS:-80} < 60 )); then
+      command fastfetch --logo-type none
     elif (( \${COLUMNS:-80} < 80 )); then
-      command fastfetch --logo small
+      command fastfetch --logo-type small
     else
       command fastfetch
     fi

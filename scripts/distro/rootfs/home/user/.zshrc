@@ -52,4 +52,15 @@ fi
 alias a='eza -lah --git --color-scale all -g --smart-group --icons always --hyperlink'
 alias ll='eza -la'
 alias la='eza -la'
-alias ff='fastfetch'
+unalias ff 2>/dev/null || true
+ff() {
+  if (( $# > 0 )); then
+    command fastfetch "$@"
+  elif (( ${COLUMNS:-80} < 60 )); then
+    command fastfetch --logo-type none
+  elif (( ${COLUMNS:-80} < 80 )); then
+    command fastfetch --logo-type small
+  else
+    command fastfetch
+  fi
+}
