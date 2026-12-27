@@ -19,9 +19,18 @@ export default function Home({ lang }: HomeProps) {
     | undefined;
   const shortcutLabel = lang === "ru" ? "ссылки" : "shortcuts";
   const [isPaletteOpen, setPaletteOpen] = useState(false);
+  const [isFullscreen, setFullscreen] = useState(false);
   const [runtimeMode, setRuntimeMode] = useState<TerminalRuntimeMode>("booting");
   const [runtimeDetail, setRuntimeDetail] = useState<TerminalRuntimeDetail | undefined>(undefined);
   const terminalRef = useRef<XTermTerminalHandle>(null);
+
+  const toggleFullscreen = useCallback(() => {
+    setFullscreen((prev) => !prev);
+  }, []);
+
+  const fullscreenLabel = lang === "ru"
+    ? isFullscreen ? "Выйти из полного экрана" : "Развернуть на весь экран"
+    : isFullscreen ? "Exit fullscreen" : "Enter fullscreen";
 
   const handleRuntimeChange = useCallback(
     (mode: TerminalRuntimeMode, detail?: TerminalRuntimeDetail) => {
@@ -85,6 +94,26 @@ export default function Home({ lang }: HomeProps) {
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [isPaletteOpen]);
 
+  useEffect(() => {
+    document.body.classList.toggle("terminal-fullscreen-open", isFullscreen);
+    if (!isFullscreen) return;
+    const exitOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !isPaletteOpen) {
+        setFullscreen(false);
+      }
+    };
+    window.addEventListener("keydown", exitOnEscape);
+    return () => {
+      window.removeEventListener("keydown", exitOnEscape);
+    };
+  }, [isFullscreen, isPaletteOpen]);
+
+  useEffect(() => {
+    return () => {
+      document.body.classList.remove("terminal-fullscreen-open");
+    };
+  }, []);
+
   const runPaletteCommand = (command: string) => {
     if (terminalRef.current?.runCommand(command)) {
       setPaletteOpen(false);
@@ -112,16 +141,24 @@ export default function Home({ lang }: HomeProps) {
 
         {/* Terminal Window Decoration */}
         <div
-          className="terminal-window w-full overflow-hidden rounded-xl border border-[#504945] bg-[#282828] shadow-2xl"
+          className={`terminal-window w-full overflow-hidden rounded-xl border border-[#504945] bg-[#282828] shadow-2xl${isFullscreen ? " is-fullscreen" : ""}`}
           data-terminal-mode={runtimeMode}
+          data-terminal-fullscreen={isFullscreen ? "true" : "false"}
         >
 
           {/* Mac-like Window Header */}
           <div className="bg-[#3c3836]/95 px-3 py-2.5 sm:px-4 flex items-center justify-between border-b border-[#504945]">
-            <div className="flex gap-2">
+            <div className="flex items-center gap-2">
               <div className="w-3 h-3 rounded-full bg-[#cc241d]"></div>
               <div className="w-3 h-3 rounded-full bg-[#d79921]"></div>
-              <div className="w-3 h-3 rounded-full bg-[#98971a]"></div>
+              <button
+                type="button"
+                onClick={toggleFullscreen}
+                aria-label={fullscreenLabel}
+                aria-pressed={isFullscreen}
+                title={fullscreenLabel}
+                className="w-3 h-3 rounded-full bg-[#98971a] transition-colors hover:bg-[#b8bb26] focus:outline-none focus:ring-2 focus:ring-[#b8bb26] focus:ring-offset-1 focus:ring-offset-[#3c3836] cursor-pointer"
+              />
             </div>
             <div
               className="flex items-center gap-2 text-[#d5c4a1] text-[11px] sm:text-xs font-semibold"
@@ -130,13 +167,38 @@ export default function Home({ lang }: HomeProps) {
               <span className={`h-1.5 w-1.5 rounded-full ${runtimeBadge.dotClass}`} aria-hidden="true" />
               {runtimeBadge.label}
             </div>
-            <div className="hidden w-16 text-right text-[10px] text-[#928374] sm:block">
-              {runtimeBadge.status}
+            <div className="flex items-center justify-end gap-2 sm:w-28 text-[10px] text-[#928374]">
+              <span className="hidden sm:inline">{runtimeBadge.status}</span>
+              <button
+                type="button"
+                onClick={toggleFullscreen}
+                aria-label={fullscreenLabel}
+                aria-pressed={isFullscreen}
+                title={fullscreenLabel}
+                data-testid="terminal-fullscreen-toggle"
+                className="inline-flex h-5 w-5 items-center justify-center rounded border border-[#504945] bg-[#282828]/70 text-[#a89984] transition-colors hover:border-[#b8bb26] hover:text-[#ebdbb2] focus:outline-none focus:ring-1 focus:ring-[#b8bb26] cursor-pointer"
+              >
+                {isFullscreen ? (
+                  <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                    <path d="M6 2v4H2M10 2v4h4M6 14v-4H2M10 14v-4h4" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                ) : (
+                  <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                    <path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                )}
+              </button>
             </div>
           </div>
 
           {/* Actual XTerm */}
-          <XTermTerminal ref={terminalRef} lang={lang} onRuntimeChange={handleRuntimeChange} />
+          <XTermTerminal
+            ref={terminalRef}
+            lang={lang}
+            isFullscreen={isFullscreen}
+            onToggleFullscreen={toggleFullscreen}
+            onRuntimeChange={handleRuntimeChange}
+          />
 
           <div className="border-t border-[#504945] bg-[#282828] px-4 py-3 text-xs text-[#a89984]">
             <div className="flex flex-wrap items-center gap-2">

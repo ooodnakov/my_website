@@ -16,7 +16,18 @@ import { homeContent, type Language } from "@/data/home";
 
 interface XTermTerminalProps {
   lang: Language;
+  isFullscreen?: boolean;
+  onToggleFullscreen?: () => void;
   onRuntimeChange?: (mode: TerminalRuntimeMode, detail?: TerminalRuntimeDetail) => void;
+}
+
+const MIN_FONT_SIZE = 10;
+const MAX_FONT_SIZE = 22;
+
+interface ContextMenuState {
+  x: number;
+  y: number;
+  hasSelection: boolean;
 }
 
 export interface XTermTerminalHandle {
@@ -123,10 +134,12 @@ function localizeBootStage(lang: Language, detail?: TerminalRuntimeDetail): stri
 }
 
 export const XTermTerminal = forwardRef<XTermTerminalHandle, XTermTerminalProps>(
-  function XTermTerminal({ lang, onRuntimeChange }, ref) {
+  function XTermTerminal({ lang, isFullscreen = false, onToggleFullscreen, onRuntimeChange }, ref) {
     const terminalRef = useRef<HTMLDivElement>(null);
+    const contextMenuRef = useRef<HTMLDivElement>(null);
     const sessionRef = useRef<ITerminalSession | null>(null);
     const termInstanceRef = useRef<Terminal | null>(null);
+    const fitAndResizeRef = useRef<(() => void) | null>(null);
     const onRuntimeChangeRef = useRef(onRuntimeChange);
     onRuntimeChangeRef.current = onRuntimeChange;
 
@@ -138,6 +151,7 @@ export const XTermTerminal = forwardRef<XTermTerminalHandle, XTermTerminalProps>
     });
     const [showOverlay, setShowOverlay] = useState(true);
     const [spinnerIdx, setSpinnerIdx] = useState(0);
+    const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
 
     const isBooting = runtimeMode === "booting";
 
@@ -168,7 +182,8 @@ export const XTermTerminal = forwardRef<XTermTerminalHandle, XTermTerminalProps>
         openSafeTerminalLink(uri, window.location.href);
       };
 
-      const fontSize = window.matchMedia("(max-width: 640px)").matches ? 12 : 14;
+      const defaultFontSize = window.matchMedia("(max-width: 640px)").matches ? 12 : 14;
+      const fontSize = defaultFontSize;
       const term = new Terminal({
         cursorBlink: true,
         cursorStyle: "bar",
@@ -222,11 +237,58 @@ export const XTermTerminal = forwardRef<XTermTerminalHandle, XTermTerminalProps>
         }
       };
 
+      const fitAndResize = () => {
+        if (!terminalRef.current?.isConnected) return;
+        fitTerminalWithoutScrollbar(term, fitAddon, terminalRef.current);
+        sessionRef.current?.resize(term.cols, term.rows);
+      };
+      fitAndResizeRef.current = fitAndResize;
+
+      const applyFontSize = (nextSize: number) => {
+        const clamped = Math.min(MAX_FONT_SIZE, Math.max(MIN_FONT_SIZE, nextSize));
+        if (term.options.fontSize === clamped) return;
+        term.options.fontSize = clamped;
+        term.clearTextureAtlas();
+        fitAndResize();
+        term.refresh(0, Math.max(0, term.rows - 1));
+      };
+
       // Support standard terminal and OS clipboard shortcuts across EN/RU keyboard layouts.
       term.attachCustomKeyEventHandler((event) => {
         const isKeyC = event.code === "KeyC" || event.key.toLowerCase() === "c";
         const isKeyV = event.code === "KeyV" || event.key.toLowerCase() === "v";
         const isInsert = event.code === "Insert" || event.key === "Insert";
+
+        // Font size zoom: Ctrl+= / Ctrl++ increase, Ctrl+- decrease, Ctrl+0 reset (10–22px).
+        if ((event.ctrlKey || event.metaKey) && !event.altKey) {
+          const isZoomIn =
+            event.key === "=" ||
+            event.key === "+" ||
+            event.code === "Equal" ||
+            event.code === "NumpadAdd";
+          const isZoomOut =
+            event.key === "-" ||
+            event.key === "_" ||
+            event.code === "Minus" ||
+            event.code === "NumpadSubtract";
+          const isZoomReset =
+            !event.shiftKey &&
+            (event.key === "0" || event.code === "Digit0" || event.code === "Numpad0");
+
+          if (isZoomIn || isZoomOut || isZoomReset) {
+            if (event.type === "keydown") {
+              event.preventDefault();
+              const current = term.options.fontSize ?? defaultFontSize;
+              const next = isZoomReset
+                ? defaultFontSize
+                : isZoomIn
+                  ? current + 1
+                  : current - 1;
+              applyFontSize(next);
+            }
+            return false;
+          }
+        }
 
         // Copy: Ctrl+Shift+C or Ctrl+Insert always copy selection without sending SIGINT.
         if (
@@ -370,6 +432,7 @@ export const XTermTerminal = forwardRef<XTermTerminalHandle, XTermTerminalProps>
         disposed = true;
         cancelAnimationFrame(resizeFrame);
         resizeObserver.disconnect();
+        fitAndResizeRef.current = null;
         container.removeEventListener("paste", blockPasteWhileBooting, true);
         window.removeEventListener("resize", handleResize);
         window.visualViewport?.removeEventListener("resize", handleResize);
@@ -385,6 +448,55 @@ export const XTermTerminal = forwardRef<XTermTerminalHandle, XTermTerminalProps>
       sessionRef.current?.setLang(lang);
     }, [lang]);
 
+    // Refit terminal and sync guest PTY dimensions whenever fullscreen toggles
+    useEffect(() => {
+      const raf = requestAnimationFrame(() => {
+        fitAndResizeRef.current?.();
+      });
+      const timer = window.setTimeout(() => {
+        fitAndResizeRef.current?.();
+      }, 60);
+      return () => {
+        cancelAnimationFrame(raf);
+        window.clearTimeout(timer);
+      };
+    }, [isFullscreen]);
+
+    // Dismiss context menu on outside click, Escape, scroll, resize, or blur
+    useEffect(() => {
+      if (!contextMenu) return;
+      const closeMenu = () => setContextMenu(null);
+      const handlePointerDown = (event: MouseEvent) => {
+        if (contextMenuRef.current?.contains(event.target as Node)) return;
+        closeMenu();
+      };
+      const handleKeyDown = (event: KeyboardEvent) => {
+        if (event.key === "Escape") {
+          event.stopImmediatePropagation();
+          closeMenu();
+          termInstanceRef.current?.focus();
+        }
+      };
+      window.addEventListener("mousedown", handlePointerDown, true);
+      window.addEventListener("keydown", handleKeyDown, true);
+      window.addEventListener("resize", closeMenu);
+      window.addEventListener("scroll", closeMenu, true);
+      window.addEventListener("blur", closeMenu);
+      return () => {
+        window.removeEventListener("mousedown", handlePointerDown, true);
+        window.removeEventListener("keydown", handleKeyDown, true);
+        window.removeEventListener("resize", closeMenu);
+        window.removeEventListener("scroll", closeMenu, true);
+        window.removeEventListener("blur", closeMenu);
+      };
+    }, [contextMenu]);
+
+    useEffect(() => {
+      if (isBooting && contextMenu) {
+        setContextMenu(null);
+      }
+    }, [isBooting, contextMenu]);
+
     const runMobileCommand = (command: string) => {
       if (isBooting) return false;
       return sessionRef.current?.runCommand(command, { focus: false }) ?? false;
@@ -395,6 +507,76 @@ export const XTermTerminal = forwardRef<XTermTerminalHandle, XTermTerminalProps>
       terminalRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
     };
 
+    const handleContextMenu = (event: React.MouseEvent<HTMLDivElement>) => {
+      if (isBooting) return;
+      event.preventDefault();
+      const menuWidth = 210;
+      const menuHeight = 168;
+      const x = Math.min(Math.max(8, event.clientX), Math.max(8, window.innerWidth - menuWidth - 8));
+      const y = Math.min(Math.max(8, event.clientY), Math.max(8, window.innerHeight - menuHeight - 8));
+      setContextMenu({
+        x,
+        y,
+        hasSelection: termInstanceRef.current?.hasSelection() ?? false,
+      });
+    };
+
+    const handleMenuCopy = () => {
+      const term = termInstanceRef.current;
+      if (term?.hasSelection() && typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+        void navigator.clipboard.writeText(term.getSelection()).catch(() => {});
+        term.clearSelection();
+      }
+      setContextMenu(null);
+      term?.focus();
+    };
+
+    const handleMenuPaste = () => {
+      const term = termInstanceRef.current;
+      if (term && !term.options.disableStdin && typeof navigator !== "undefined" && navigator.clipboard?.readText) {
+        void navigator.clipboard
+          .readText()
+          .then((text) => {
+            if (text && !term.options.disableStdin) {
+              term.paste(text);
+            }
+          })
+          .catch(() => {});
+      }
+      setContextMenu(null);
+      term?.focus();
+    };
+
+    const handleMenuClear = () => {
+      sessionRef.current?.runCommand("clear", { focus: true });
+      setContextMenu(null);
+    };
+
+    const handleMenuToggleFullscreen = () => {
+      setContextMenu(null);
+      onToggleFullscreen?.();
+      termInstanceRef.current?.focus();
+    };
+
+    const menuCopy =
+      lang === "ru"
+        ? {
+            copy: "Копировать",
+            paste: "Вставить",
+            clear: "Очистить",
+            fullscreen: "На весь экран",
+            exitFullscreen: "Выйти из полного экрана",
+            aria: "Меню терминала",
+          }
+        : {
+            copy: "Copy",
+            paste: "Paste",
+            clear: "Clear",
+            fullscreen: "Fullscreen",
+            exitFullscreen: "Exit Fullscreen",
+            aria: "Terminal context menu",
+          };
+
     const bootStepIndex = getBootStepIndex(bootDetail.stage);
     const bootPercent = Math.min(100, Math.max(6, isBooting ? (bootDetail.progress ?? 12) : 100));
     const bootStatusText = localizeBootStage(lang, bootDetail);
@@ -404,11 +586,69 @@ export const XTermTerminal = forwardRef<XTermTerminalHandle, XTermTerminalProps>
         <div
           className="terminal-surface relative"
           onClick={focusTerminal}
+          onContextMenu={handleContextMenu}
           role="application"
           aria-busy={isBooting}
           aria-label={lang === "ru" ? "Интерактивный терминал" : "Interactive terminal"}
         >
           <div ref={terminalRef} className="h-full w-full" />
+          {contextMenu ? (
+            <div
+              ref={contextMenuRef}
+              className="terminal-context-menu"
+              style={{ left: `${contextMenu.x}px`, top: `${contextMenu.y}px` }}
+              role="menu"
+              aria-label={menuCopy.aria}
+              onClick={(event) => event.stopPropagation()}
+              onContextMenu={(event) => event.preventDefault()}
+            >
+              <button
+                type="button"
+                role="menuitem"
+                className="terminal-context-menu-item"
+                disabled={!contextMenu.hasSelection}
+                onClick={handleMenuCopy}
+              >
+                <span>{menuCopy.copy}</span>
+                <span className="terminal-context-menu-shortcut">Ctrl+C</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="terminal-context-menu-item"
+                onClick={handleMenuPaste}
+              >
+                <span>{menuCopy.paste}</span>
+                <span className="terminal-context-menu-shortcut">Ctrl+V</span>
+              </button>
+              <div className="terminal-context-menu-sep" role="separator" />
+              <button
+                type="button"
+                role="menuitem"
+                className="terminal-context-menu-item"
+                onClick={handleMenuClear}
+              >
+                <span>{menuCopy.clear}</span>
+                <span className="terminal-context-menu-shortcut">clear</span>
+              </button>
+              {onToggleFullscreen ? (
+                <>
+                  <div className="terminal-context-menu-sep" role="separator" />
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="terminal-context-menu-item"
+                    onClick={handleMenuToggleFullscreen}
+                  >
+                    <span>{isFullscreen ? menuCopy.exitFullscreen : menuCopy.fullscreen}</span>
+                    {isFullscreen ? (
+                      <span className="terminal-context-menu-shortcut">Esc</span>
+                    ) : null}
+                  </button>
+                </>
+              ) : null}
+            </div>
+          ) : null}
           {showOverlay ? (
             <div
               className={`terminal-boot-overlay${isBooting ? "" : " is-fading"}`}

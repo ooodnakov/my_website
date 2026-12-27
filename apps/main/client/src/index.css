@@ -97,25 +97,6 @@ html {
     position: relative;
   }
   
-  /* Terminal scanline overlay */
-  body::before {
-    content: '';
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-    z-index: 9999;
-    background: repeating-linear-gradient(
-      0deg,
-      rgba(0, 0, 0, 0.03) 0px,
-      rgba(0, 0, 0, 0.03) 1px,
-      transparent 1px,
-      transparent 2px
-    );
-  }
-  
   h1, h2, h3, h4, h5, h6 {
     @apply font-mono;
     letter-spacing: 0.02em;
@@ -130,6 +111,102 @@ html {
 .terminal-window {
   background: linear-gradient(145deg, rgba(80, 73, 69, 0.45), rgba(40, 40, 40, 0.1));
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(235, 219, 178, 0.03);
+}
+
+body.terminal-fullscreen-open {
+  overflow: hidden;
+}
+
+.terminal-window.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  border: 0;
+  border-radius: 0;
+  background: #282828;
+  box-shadow: none;
+}
+
+.terminal-window.is-fullscreen .terminal-workspace {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.terminal-window.is-fullscreen .terminal-surface {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+}
+
+/* ─── Terminal Context Menu ─── */
+.terminal-context-menu {
+  position: fixed;
+  z-index: 60;
+  min-width: 196px;
+  border: 1px solid #504945;
+  border-radius: 8px;
+  background: #1d2021;
+  padding: 4px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  color: #ebdbb2;
+  font-size: 12px;
+  user-select: none;
+}
+
+.terminal-context-menu-item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  padding: 7px 10px;
+  color: #ebdbb2;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.terminal-context-menu-item:hover:not(:disabled),
+.terminal-context-menu-item:focus-visible:not(:disabled) {
+  background: #3c3836;
+  color: #fabd2f;
+  outline: none;
+}
+
+.terminal-context-menu-item:active:not(:disabled) {
+  background: #504945;
+  color: #b8bb26;
+}
+
+.terminal-context-menu-item:disabled {
+  color: #928374;
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.terminal-context-menu-shortcut {
+  color: #928374;
+  font-size: 10px;
+}
+
+.terminal-context-menu-item:hover:not(:disabled) .terminal-context-menu-shortcut {
+  color: #b8bb26;
+}
+
+.terminal-context-menu-sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: #3c3836;
 }
 
 .terminal-workspace {
