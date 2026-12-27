@@ -257,7 +257,24 @@ export const XTermTerminal = forwardRef<XTermTerminalHandle, XTermTerminalProps>
       term.attachCustomKeyEventHandler((event) => {
         const isKeyC = event.code === "KeyC" || event.key.toLowerCase() === "c";
         const isKeyV = event.code === "KeyV" || event.key.toLowerCase() === "v";
+        const isKeyL = event.code === "KeyL" || event.key.toLowerCase() === "l";
         const isInsert = event.code === "Insert" || event.key === "Insert";
+
+        // Clear screen: Ctrl+L intercepts browser address-bar focus across EN/RU layouts.
+        if (event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey && isKeyL) {
+          if (event.type === "keydown") {
+            event.preventDefault();
+            if (!term.options.disableStdin) {
+              if (sessionRef.current?.mode === "linux") {
+                term.input("\x0c", true);
+              } else {
+                term.clear();
+                sessionRef.current?.runCommand("clear", { focus: false });
+              }
+            }
+          }
+          return false;
+        }
 
         // Font size zoom: Ctrl+= / Ctrl++ increase, Ctrl+- decrease, Ctrl+0 reset (10–22px).
         if ((event.ctrlKey || event.metaKey) && !event.altKey) {
@@ -629,7 +646,7 @@ export const XTermTerminal = forwardRef<XTermTerminalHandle, XTermTerminalProps>
                 onClick={handleMenuClear}
               >
                 <span>{menuCopy.clear}</span>
-                <span className="terminal-context-menu-shortcut">clear</span>
+                <span className="terminal-context-menu-shortcut">Ctrl+L</span>
               </button>
               {onToggleFullscreen ? (
                 <>
