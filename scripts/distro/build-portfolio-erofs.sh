@@ -24,7 +24,7 @@ STOCK_ALPINE_SIZE="4046848"
 THIRD_PARTY_URL="https://github.com/pithings/unkernel/releases/download/${UNKERNEL_RELEASE}/THIRD-PARTY.md"
 
 DISTRO_NAME="portfolio-alpine"
-PACKAGES="${PORTFOLIO_PACKAGES:-zsh eza jq vim git curl fastfetch ncurses-terminfo-base}"
+PACKAGES="${PORTFOLIO_PACKAGES:-zsh eza jq vim git curl fastfetch bat ripgrep fd sd fzf zoxide delta btop tree ncurses-terminfo-base}"
 EPOCH="${SOURCE_DATE_EPOCH:-1765411200}"
 PREFETCH_WHOLE_MAX=16777216
 

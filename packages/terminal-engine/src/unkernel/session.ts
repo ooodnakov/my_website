@@ -198,11 +198,11 @@ export class TerminalSession implements ITerminalSession {
       this.lang === "ru"
         ? [
             `\x1b[1;32mLinux запущен в браузере (unkernel · ${distroName} · ${shellName}).\x1b[0m`,
-            `\x1b[38;5;246mБыстрый старт: ff, tour, links, cv, projects, contact, apk add tree, uname -a, cat site.json | jq -r .hero.title\x1b[0m`,
+            `\x1b[38;5;246mБыстрый старт: ff, a, bat site.json, rg, btop, tree, tour, links, apk add <pkg>\x1b[0m`,
           ]
         : [
             `\x1b[1;32mLinux booted in browser (unkernel · ${distroName} · ${shellName}).\x1b[0m`,
-            `\x1b[38;5;246mQuick start: ff, tour, links, cv, projects, contact, apk add tree, uname -a, cat site.json | jq -r .hero.title\x1b[0m`,
+            `\x1b[38;5;246mQuick start: ff, a, bat site.json, rg, btop, tree, tour, links, apk add <pkg>\x1b[0m`,
           ];
     for (const line of lines) {
       this.options.term.write(`${line}\r\n`);
