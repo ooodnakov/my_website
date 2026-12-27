@@ -169,13 +169,16 @@ grep -q '^user:.*:/bin/zsh$' "${STAGE}/etc/passwd" || {
   exit 1
 }
 
-# Overlay portfolio zsh and fastfetch configuration files.
-install -d -m 755 "${STAGE}/etc/zsh" "${STAGE}/etc/fastfetch"
+# Overlay portfolio zsh, fastfetch, and zsh-fzf-unified files.
+install -d -m 755 "${STAGE}/etc/zsh" "${STAGE}/etc/fastfetch" "${STAGE}/usr/share/zsh/plugins"
 install -m 644 "${SCRIPT_DIR}/rootfs/etc/zsh/zprofile" "${STAGE}/etc/zsh/zprofile"
 install -m 644 "${SCRIPT_DIR}/rootfs/etc/zsh/zshrc" "${STAGE}/etc/zsh/zshrc"
 install -m 644 "${SCRIPT_DIR}/rootfs/home/user/.zshrc" "${STAGE}/home/user/.zshrc"
 install -m 644 "${SCRIPT_DIR}/rootfs/etc/fastfetch/face.ansi" "${STAGE}/etc/fastfetch/face.ansi"
 install -m 644 "${SCRIPT_DIR}/rootfs/etc/fastfetch/config.jsonc" "${STAGE}/etc/fastfetch/config.jsonc"
+cp -r "${SCRIPT_DIR}/rootfs/usr/share/zsh/plugins/zsh-fzf-unified" "${STAGE}/usr/share/zsh/plugins/"
+chown -R 0:0 "${STAGE}/usr/share/zsh/plugins/zsh-fzf-unified"
+chmod 755 "${STAGE}/usr/share/zsh/plugins/zsh-fzf-unified/zsh-fzf-unified-preview"
 
 # Enforce critical permissions and ownership.
 if [[ -f "${STAGE}/usr/bin/doas" ]]; then
@@ -198,6 +201,7 @@ TREE_HASH="$(
         "${SCRIPT_DIR}/rootfs/home/user/.zshrc" \
         "${SCRIPT_DIR}/rootfs/etc/fastfetch/face.ansi" \
         "${SCRIPT_DIR}/rootfs/etc/fastfetch/config.jsonc" \
+        "${SCRIPT_DIR}/rootfs/usr/share/zsh/plugins/zsh-fzf-unified/zsh-fzf-unified.zsh" \
         "${STAGE}/etc/apk/repositories"
     cat "${STAGE}/etc/apk/world"
   } | sha256sum | cut -c1-16

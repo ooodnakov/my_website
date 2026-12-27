@@ -241,13 +241,6 @@ if command -v bat >/dev/null 2>&1; then
 fi
 if command -v fzf >/dev/null 2>&1; then
   export FZF_DEFAULT_OPTS="${FZF_DEFAULT_OPTS:---color=bg+:#3c3836,bg:#282828,spinner:#fb4934,hl:#b8bb26,fg:#ebdbb2,header:#b8bb26,info:#fabd2f,pointer:#fb4934,marker:#fb4934,fg+:#ebdbb2,prompt:#fabd2f,hl+:#b8bb26}"
-  for _fzf_script in \
-    /usr/share/fzf/key-bindings.zsh \
-    /usr/share/fzf/completion.zsh
-  do
-    [ -r "$_fzf_script" ] && source "$_fzf_script"
-  done
-  unset _fzf_script
 fi
 if command -v zoxide >/dev/null 2>&1; then
   eval "$(zoxide init zsh)"

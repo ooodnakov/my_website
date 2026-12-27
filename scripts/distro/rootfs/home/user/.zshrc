@@ -64,3 +64,8 @@ ff() {
     command fastfetch
   fi
 }
+
+# Load ooodnakov/zsh-fzf-unified (after compinit so vendored fzf-tab owns Tab cleanly)
+if [[ -r /usr/share/zsh/plugins/zsh-fzf-unified/zsh-fzf-unified.plugin.zsh ]]; then
+  source /usr/share/zsh/plugins/zsh-fzf-unified/zsh-fzf-unified.plugin.zsh
+fi
